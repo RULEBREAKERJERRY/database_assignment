@@ -13,7 +13,8 @@
 --   3. 触发器只在 videos 的 UPDATE 上，videos 的更新频率极低（上传、改标题、
 --      删除），不会给播放/点赞这些高频路径增加任何开销。
 --
--- 可重复执行：先 DROP 再 CREATE。
+-- 仅安装数据库对象，可在新库和已有库重复执行。
+-- CREATE TRIGGER IF NOT EXISTS 需要 MySQL 8.0.29 或更新版本。
 -- =============================================================================
 USE short_video;
 
@@ -32,14 +33,11 @@ CREATE TABLE IF NOT EXISTS video_audit (
     CONSTRAINT ck_audit_action CHECK (action IN ('PUBLISH', 'DELETE'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-DROP TRIGGER IF EXISTS trg_videos_prevent_restore;
-DROP TRIGGER IF EXISTS trg_videos_audit_status;
-
 DELIMITER $$
 
 -- 逻辑删除不可逆：CHECK 约束只能保证 status 与 deleted_at 自洽，
--- 无法表达「DELETED 不能变回 PUBLISHED」这种跨行的状态迁移规则，交给触发器。
-CREATE TRIGGER trg_videos_prevent_restore
+-- 无法比较更新前后的状态，交给触发器。
+CREATE TRIGGER IF NOT EXISTS trg_videos_prevent_restore
 BEFORE UPDATE ON videos
 FOR EACH ROW
 BEGIN
@@ -50,7 +48,7 @@ BEGIN
 END$$
 
 -- 记录每一次状态迁移，供审计与并发实验取证。
-CREATE TRIGGER trg_videos_audit_status
+CREATE TRIGGER IF NOT EXISTS trg_videos_audit_status
 AFTER UPDATE ON videos
 FOR EACH ROW
 BEGIN
@@ -63,37 +61,3 @@ BEGIN
 END$$
 
 DELIMITER ;
-
--- ---------------------------------------------------------------- 验证
--- 取一条已发布作品做演示，整个过程放在事务里，最后回滚，不留下副作用。
--- 最后一步故意触发错误（验证「删除不可逆」），因此本脚本请用
---   mysql --force < 10_triggers.sql
--- 执行，或允许在最后一条语句处报错退出。
-SET @demo_video = (SELECT id FROM videos WHERE status = 'PUBLISHED' ORDER BY id LIMIT 1);
-
-SELECT '--- 1. 逻辑删除：触发器应写入一条 DELETE 审计 ---' AS step;
-START TRANSACTION;
-UPDATE videos SET status = 'DELETED', deleted_at = NOW(3) WHERE id = @demo_video;
-SELECT video_id, action, old_status, new_status, changed_at FROM video_audit WHERE video_id = @demo_video;
-ROLLBACK;
-
-SELECT '--- 2. 回滚后审计同样回滚（触发器在同一事务内）---' AS step;
-SELECT COUNT(*) AS audit_rows_after_rollback FROM video_audit WHERE video_id = @demo_video;
-
-SELECT '--- 3. 只改标题不产生审计 ---' AS step;
-START TRANSACTION;
-UPDATE videos SET title = CONCAT(title, ' ') WHERE id = @demo_video;
-SELECT COUNT(*) AS audit_rows_after_title_change FROM video_audit WHERE video_id = @demo_video;
-ROLLBACK;
-
-SELECT '--- 4. 触发器清单 ---' AS step;
-SELECT trigger_name, action_timing, event_manipulation, event_object_table
-FROM information_schema.triggers
-WHERE trigger_schema = 'short_video'
-ORDER BY trigger_name;
-
-SELECT '--- 5. 已删除作品不允许恢复：最后一条语句，预期报 ERROR 1644 (45000) ---' AS step;
-START TRANSACTION;
-UPDATE videos SET status = 'DELETED', deleted_at = NOW(3) WHERE id = @demo_video;
-UPDATE videos SET status = 'PUBLISHED', deleted_at = NULL WHERE id = @demo_video;
-ROLLBACK;

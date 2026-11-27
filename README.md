@@ -6,7 +6,7 @@
 
 - Java 11、Spring Boot 2.7、Spring Security、JWT、MyBatis
 - Vue 3、TypeScript、Vite、Element Plus
-- MySQL 8.0
+- MySQL 8.0.29 或更新版本（实测 8.0.40）
 
 > 当前开发机为 Java 11，因此采用支持 Java 11 的 Spring Boot 2.7。业务结构与 Spring Boot 3 方案一致。
 
@@ -18,10 +18,17 @@
 
 ```bash
 cp .env.example .env
-docker compose up -d mysql
+docker compose up -d --wait mysql
 ```
 
-MySQL 首次创建数据卷时会自动执行 `database/01_schema.sql` 至 `04_seed.sql`。
+MySQL 首次创建数据卷时会自动执行 `01_schema.sql` 至 `04_seed.sql` 和 `10_triggers.sql`，包括视频审计表及触发器。
+
+已有数据卷可直接补装审计表和触发器，原有数据与审计记录会保留。在仓库根目录运行：
+
+```bash
+docker compose up -d --wait mysql
+docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4' < database/10_triggers.sql
+```
 
 ### 2. 启动后端
 
@@ -68,7 +75,7 @@ npm run dev
 脚本用途与执行顺序见 [database/README.md](database/README.md)。一次性跑完全部脚本：
 
 ```bash
-./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11）
+./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11、13）
 ./scripts/init-database.sh --perf   # 追加造数与性能/高级查询（07、08、09、12）
 ```
 

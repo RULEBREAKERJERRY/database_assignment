@@ -18,6 +18,7 @@ public class CommentService {
     private final CommentMapper commentMapper;
     private final VideoMapper videoMapper;
 
+    @Transactional(readOnly = true)
     public PageResult<Map<String, Object>> list(Long videoId, int page, int size) {
         Video video = videoMapper.findById(videoId);
         if (video == null || !"PUBLISHED".equals(video.getStatus())) {

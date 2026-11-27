@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 按顺序执行 database/ 下的全部脚本。
 #
-#   ./scripts/init-database.sh          结构 + 种子 + 演示脚本（01—06、10、11）
+#   ./scripts/init-database.sh          结构 + 种子 + 演示脚本（01—06、10、11、13）
 #   ./scripts/init-database.sh --perf   追加造数与性能/高级查询（07、08、09、12）
 #
-# 所有脚本都可重复执行，因此本脚本可以反复跑而不会破坏已有数据。
+# 已有数据卷只需补装审计时，按 README 单独执行 10_triggers.sql。
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
@@ -28,35 +28,22 @@ run_script() {
     mysql_exec < "$file"
 }
 
-echo "==> docker compose up -d mysql"
-docker compose up -d mysql >/dev/null
-
-printf '==> 等待 MySQL 就绪'
-for _ in $(seq 1 60); do
-    if docker compose exec -T mysql \
-        mysqladmin ping -h 127.0.0.1 -uroot -p"$ROOT_PASSWORD" --silent >/dev/null 2>&1; then
-        echo " ok"
-        break
-    fi
-    printf '.'
-    sleep 1
-done
+echo "==> docker compose up -d --wait mysql"
+docker compose up -d --wait mysql >/dev/null
 
 # 结构、约束、视图、种子、必做查询、事务演示
 for n in 01 02 03 04 05 06; do
     run_script "database/${n}"*.sql
 done
 
-# 触发器脚本的最后一步故意制造 ERROR 1644 来演示「已删除作品不可恢复」，
-# 因此这里单独处理：允许它以非零码退出，但要求输出里确实是这条预期错误。
-echo "==> database/10_triggers.sql（末步预期报 ERROR 1644）"
-set +e
-out="$(mysql_exec < database/10_triggers.sql 2>&1)"
-status=$?
-set -e
+run_script database/10_triggers.sql
+
+echo "==> database/13_trigger_demo.sql（预期由触发器拒绝恢复）"
+status=0
+out="$(mysql_exec < database/13_trigger_demo.sql 2>&1)" || status=$?
 printf '%s\n' "$out"
-if [[ $status -ne 0 ]] && ! grep -q '1644' <<<"$out"; then
-    echo "!! 10_triggers.sql 出现了预期之外的错误" >&2
+if [[ $status -ne 1 ]] || ! grep -Eq '^ERROR 1644 \(45000\) at line [0-9]+: 已逻辑删除的作品不允许恢复为发布状态$' <<<"$out"; then
+    echo "!! 13_trigger_demo.sql 未得到预期的触发器拒绝结果" >&2
     exit 1
 fi
 

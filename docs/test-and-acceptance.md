@@ -37,7 +37,7 @@ CALL demo_like_rollback(<尚未点赞的user_id>, <video_id>);
 
 ## 触发器与审计
 
-执行 `database/10_triggers.sql`（最后一步会抛 `ERROR 1644`，属预期）。逐项核对：
+确认 `database/10_triggers.sql` 已在启动或补装时执行，再运行 `database/13_trigger_demo.sql`。演示的最后一步会抛出预期的 `ERROR 1644`。逐项核对：
 
 | 步骤 | 操作 | 预期 |
 |---|---|---|

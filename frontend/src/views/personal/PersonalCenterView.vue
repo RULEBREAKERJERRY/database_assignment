@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import http, { dataOf } from '../../api/http'
 import { useAuthStore } from '../../stores/auth'
-import type { DataRow } from '../../types'
+import type { DataRow, PageResult } from '../../types'
 
 const auth = useAuthStore()
 
@@ -11,7 +11,8 @@ const active = ref('history')
 const rows = ref<DataRow[]>([])
 const total = ref(0)
 const page = ref(1)
-const size = ref(20)
+const size = 20
+let tabRequest = 0
 const stats = ref<DataRow>({})
 const profile = ref<DataRow>({})
 const historyStart = ref('')
@@ -19,13 +20,13 @@ const historyEnd = ref('')
 
 const get = (o: DataRow, c: string, s: string) => o[c] ?? o[s] ?? 0
 
-async function loadTab(reset = false) {
-  if (reset) page.value = 1
-
+async function loadTab(requestedPage = 1) {
+  const request = ++tabRequest
   let url = '/me/behaviors'
-  const params: DataRow = { page: page.value, size: size.value }
+  const params: DataRow = { page: requestedPage, size }
   if (active.value === 'history') {
     url = '/me/history'
+    params.includeTotal = true
     params.start = historyStart.value || undefined
     params.end = historyEnd.value || undefined
   } else if (active.value === 'likes') {
@@ -38,15 +39,16 @@ async function loadTab(reset = false) {
     params.type = 'COMMENT'
   }
 
-  // /me/history、/me/likes、/me/favorites 返回数组，
-  // /me/behaviors 返回 PageResult，这里统一成「列表 + 总数」两种形态。
-  const data = dataOf<any>(await http.get(url, { params }))
+  const data = dataOf<DataRow[] | PageResult<DataRow>>(await http.get(url, { params }))
+  if (request !== tabRequest) return
   if (Array.isArray(data)) {
     rows.value = data
     total.value = data.length
+    page.value = 1
   } else {
     rows.value = data.items
     total.value = data.total
+    page.value = data.page
   }
 }
 
@@ -96,7 +98,7 @@ onMounted(async () => {
     </div>
 
     <div class="panel" style="margin-top: 24px">
-      <el-tabs v-model="active" @tab-change="loadTab">
+      <el-tabs v-model="active" @tab-change="loadTab()">
         <el-tab-pane label="观看历史" name="history" />
         <el-tab-pane label="当前点赞" name="likes" />
         <el-tab-pane label="当前收藏" name="favorites" />
@@ -108,7 +110,7 @@ onMounted(async () => {
       <div v-if="active === 'history'" class="history-filters">
         <el-date-picker v-model="historyStart" value-format="YYYY-MM-DDTHH:mm:ss" type="datetime" placeholder="开始时间" />
         <el-date-picker v-model="historyEnd" value-format="YYYY-MM-DDTHH:mm:ss" type="datetime" placeholder="结束时间" />
-        <el-button @click="loadTab(true)">筛选</el-button>
+        <el-button @click="loadTab()">筛选</el-button>
       </div>
 
       <el-table :data="rows" stripe>
@@ -141,14 +143,14 @@ onMounted(async () => {
       <div v-if="!rows.length" class="empty">暂无记录</div>
 
       <el-pagination
-        v-if="total > size"
+        v-if="active !== 'likes' && active !== 'favorites' && total > size"
         style="justify-content: center; margin-top: 20px"
         background
         layout="total, prev, pager, next"
         :total="total"
         :page-size="size"
-        v-model:current-page="page"
-        @current-change="loadTab()" />
+        :current-page="page"
+        @update:current-page="loadTab" />
     </div>
   </div>
 </template>

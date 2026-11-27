@@ -1,8 +1,10 @@
 package com.example.shortvideo.interaction;
 
 import com.example.shortvideo.common.api.ApiResponse;
+import com.example.shortvideo.common.api.PageResult;
 import com.example.shortvideo.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -67,16 +69,21 @@ public class InteractionController {
     }
 
     @GetMapping("/me/history")
-    public ApiResponse<List<Map<String, Object>>> history(@RequestParam(defaultValue = "1") int page,
-                                                          @RequestParam(defaultValue = "20") int size,
-                                                          @RequestParam(required = false)
-                                                          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
-                                                          @RequestParam(required = false)
-                                                          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
+    @Transactional(readOnly = true)
+    public ApiResponse<?> history(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "false") boolean includeTotal,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), 100);
-        return ApiResponse.ok(mapper.playHistory(SecurityUtils.currentUserId(), start, end,
-                (safePage - 1) * safeSize, safeSize));
+        Long userId = SecurityUtils.currentUserId();
+        List<Map<String, Object>> items = mapper.playHistory(userId, start, end,
+                (safePage - 1L) * safeSize, safeSize);
+        if (!includeTotal) return ApiResponse.ok(items);
+        return ApiResponse.ok(new PageResult<>(items, mapper.countPlayHistory(userId, start, end),
+                safePage, safeSize));
     }
 }
 

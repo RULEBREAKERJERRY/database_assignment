@@ -37,7 +37,7 @@ Idempotency-Key: <UUID>
 | DELETE | `/api/comments/{id}` | 逻辑删除本人评论 |
 | POST/DELETE | `/api/follows/{userId}` | 关注/取消关注 |
 | GET | `/api/follows/{userId}/state` | 是否已关注 |
-| GET | `/api/me/history?start=&end=` | 本人观看历史，可按 ISO 时间范围过滤 |
+| GET | `/api/me/history?start=&end=&page=1&size=20&includeTotal=true` | 本人观看历史，可按 ISO 时间范围过滤；带 `includeTotal=true` 时返回分页和总数 |
 | GET | `/api/me/behaviors` | 本人行为查询，分页 |
 | GET | `/api/admin/behaviors` | 管理员全局行为查询，分页 |
 | GET | `/api/videos/{id}/statistics` | 视频统计 |
@@ -46,13 +46,13 @@ Idempotency-Key: <UUID>
 
 ## 分页约定
 
-所有列表型接口统一返回 `PageResult`，不再直接返回数组：
+分页接口的 `data` 使用 `PageResult`。观看历史省略 `includeTotal` 或传 `false` 时继续返回数组，兼容原有调用方。
 
 ```json
 { "items": [], "total": 0, "page": 1, "size": 20 }
 ```
 
-适用接口：`/api/videos`、`/api/me/videos`、`/api/videos/{id}/comments`、`/api/me/behaviors`、`/api/admin/behaviors`。
+适用接口包括视频列表、评论、本人及管理员行为查询，以及带 `includeTotal=true` 的观看历史。
 
 请求参数统一为 `page`（从 1 开始）与 `size`（默认 12 或 20，行为查询上限 100）。
 

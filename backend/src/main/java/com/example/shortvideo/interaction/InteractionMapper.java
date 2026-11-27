@@ -6,6 +6,10 @@ import java.util.Map;
 
 @Mapper
 public interface InteractionMapper {
+    String PLAY_HISTORY_FILTER = "WHERE p.user_id=#{userId} " +
+            "AND (#{start} IS NULL OR p.started_at >= #{start}) " +
+            "AND (#{end} IS NULL OR p.started_at <= #{end}) ";
+
     @Insert("INSERT IGNORE INTO video_likes(user_id, video_id) VALUES(#{userId}, #{videoId})")
     int addLike(@Param("userId") Long userId, @Param("videoId") Long videoId);
 
@@ -54,13 +58,15 @@ public interface InteractionMapper {
 
     @Select("SELECT p.id, p.video_id, v.title, u.nickname author_name, p.started_at " +
             "FROM play_records p JOIN videos v ON v.id=p.video_id JOIN users u ON u.id=v.author_id " +
-            "WHERE p.user_id=#{userId} " +
-            "AND (#{start} IS NULL OR p.started_at >= #{start}) " +
-            "AND (#{end} IS NULL OR p.started_at <= #{end}) " +
-            "ORDER BY p.started_at DESC LIMIT #{size} OFFSET #{offset}")
+            PLAY_HISTORY_FILTER + "ORDER BY p.started_at DESC, p.id ASC LIMIT #{size} OFFSET #{offset}")
     List<Map<String, Object>> playHistory(@Param("userId") Long userId,
                                           @Param("start") java.time.LocalDateTime start,
                                           @Param("end") java.time.LocalDateTime end,
-                                          @Param("offset") int offset, @Param("size") int size);
+                                          @Param("offset") long offset, @Param("size") int size);
+
+    @Select("SELECT COUNT(*) FROM play_records p " + PLAY_HISTORY_FILTER)
+    long countPlayHistory(@Param("userId") Long userId,
+                          @Param("start") java.time.LocalDateTime start,
+                          @Param("end") java.time.LocalDateTime end);
 }
 

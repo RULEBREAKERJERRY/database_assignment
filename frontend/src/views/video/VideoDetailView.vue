@@ -12,6 +12,10 @@ const auth = useAuthStore()
 const videoId = Number(route.params.id)
 const video = ref<DataRow>({})
 const comments = ref<DataRow[]>([])
+const commentPage = ref(1)
+const commentTotal = ref(0)
+const commentPageSize = 20
+let commentsRequest = 0
 const state = ref({ liked: false, favorited: false })
 const following = ref(false)
 const content = ref('')
@@ -21,7 +25,7 @@ const authorId = computed(() => Number(value('authorId', 'author_id')))
 
 async function load() {
   video.value = dataOf(await http.get(`/videos/${videoId}`))
-  comments.value = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId}/comments`)).items
+  await loadComments()
   if (auth.loggedIn) {
     state.value = dataOf(await http.get(`/videos/${videoId}/interaction-state`))
     if (authorId.value !== auth.user?.userId) {
@@ -35,6 +39,7 @@ async function load() {
 async function onPlay() {
   if (!auth.loggedIn) return
   await http.post(`/videos/${videoId}/play`, null, { headers: { 'Idempotency-Key': requestId() } })
+  await loadStats()
 }
 
 async function toggleLike() {
@@ -71,7 +76,7 @@ async function addComment() {
   await http.post(`/videos/${videoId}/comments`, { content: content.value })
   content.value = ''
   ElMessage.success('评论成功')
-  await loadComments()
+  await loadComments(1)
   await loadStats()
 }
 
@@ -81,8 +86,22 @@ async function deleteComment(id: number) {
   await loadStats()
 }
 
-async function loadComments() {
-  comments.value = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId}/comments`)).items
+async function loadComments(page = commentPage.value) {
+  const request = ++commentsRequest
+  const result = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId}/comments`, {
+    params: { page, size: commentPageSize }
+  }))
+  if (request !== commentsRequest) return
+
+  const lastPage = Math.max(1, Math.ceil(result.total / commentPageSize))
+  if (result.total > 0 && page > lastPage) {
+    await loadComments(lastPage)
+    return
+  }
+
+  comments.value = result.items
+  commentTotal.value = result.total
+  commentPage.value = result.total ? result.page : 1
 }
 
 async function loadStats() {
@@ -150,7 +169,7 @@ onMounted(load)
               <span class="muted">{{ item.createdAt || item.created_at }}</span>
             </div>
             <el-button
-              v-if="item.userId === auth.user?.userId || item.user_id === auth.user?.userId"
+              v-if="auth.loggedIn && (item.userId ?? item.user_id) === auth.user?.userId"
               text
               type="danger"
               @click="deleteComment(item.id)">
@@ -159,6 +178,15 @@ onMounted(load)
           </div>
 
           <div v-if="!comments.length" class="empty">还没有评论</div>
+          <el-pagination
+            v-if="commentTotal > commentPageSize"
+            class="comment-pagination"
+            background
+            layout="total, prev, pager, next"
+            :total="commentTotal"
+            :page-size="commentPageSize"
+            :current-page="commentPage"
+            @update:current-page="loadComments" />
         </div>
       </section>
 
@@ -202,6 +230,7 @@ h1 { font-size: 30px; margin: 4px 0 12px }
   padding: 18px 0;
 }
 .comment-item p { margin: 8px 0 }
+.comment-pagination { justify-content: center; margin-top: 20px }
 .author-card { text-align: center; height: max-content }
 .avatar {
   width: 74px;
