@@ -29,8 +29,8 @@ async function submit() {
 <template>
   <div class="auth-page">
     <div class="auth-card">
-      <div class="auth-visual">
-        <div><span>◉</span><h1>让每一次互动<br>都有迹可循</h1><p>短视频数据管理系统</p></div>
+      <div class="auth-visual" aria-hidden="true">
+        <div><span class="brand-mark"></span><strong>光影集</strong></div>
       </div>
       <div class="auth-form">
         <el-segmented v-model="mode" :options="[{label:'登录',value:'login'},{label:'注册',value:'register'}]" />
@@ -40,7 +40,7 @@ async function submit() {
           <el-form-item v-if="mode==='register'" label="昵称"><el-input v-model="form.nickname" maxlength="50" /></el-form-item>
           <el-form-item label="密码"><el-input v-model="form.password" type="password" show-password /></el-form-item>
           <el-form-item v-if="mode==='register'" label="个人简介"><el-input v-model="form.bio" type="textarea" maxlength="255" /></el-form-item>
-          <el-button type="primary" color="#d45e34" native-type="submit" :loading="busy" style="width:100%;margin-top:8px">
+          <el-button type="primary" native-type="submit" :loading="busy" style="width:100%;margin-top:8px">
             {{ mode === 'login' ? '登录' : '注册并登录' }}
           </el-button>
         </el-form>
@@ -61,22 +61,22 @@ async function submit() {
   width: min(850px, 100%);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #fff;
-  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 24px 80px rgba(32, 44, 38, .13);
 }
 .auth-visual {
-  padding: 55px;
-  background: linear-gradient(145deg, #173d31, #254f41);
+  padding: 44px;
+  background: linear-gradient(0deg, #10221ce6 0%, #10221c00 64%),
+    url('../../assets/sample-video-poster.webp') center / cover;
   color: #fff;
   display: flex;
   align-items: flex-end;
   min-height: 520px;
 }
-.auth-visual span { font-size: 54px; color: #ed8a5d }
-.auth-visual h1 { font-size: 36px; line-height: 1.3 }
-.auth-visual p { opacity: .7 }
+.auth-visual strong { display: block; margin-top: 14px; font-size: 44px; letter-spacing: -.04em; }
 .auth-form { padding: 52px }
 .auth-form h2 { font-size: 28px; margin: 35px 0 24px }
 @media (max-width: 700px) {

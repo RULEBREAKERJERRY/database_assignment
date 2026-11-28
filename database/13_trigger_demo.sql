@@ -1,5 +1,6 @@
 -- 先执行 04_seed.sql 和 10_triggers.sql。
 -- 最后一步故意触发 ERROR 1644 (45000)，可用 mysql --force 运行到 ROLLBACK。
+SET NAMES utf8mb4;
 USE short_video;
 
 SET @demo_video = (SELECT id FROM videos WHERE status = 'PUBLISHED' ORDER BY id LIMIT 1);

@@ -16,6 +16,7 @@
 -- 仅安装数据库对象，可在新库和已有库重复执行。
 -- CREATE TRIGGER IF NOT EXISTS 需要 MySQL 8.0.29 或更新版本。
 -- =============================================================================
+SET NAMES utf8mb4;
 USE short_video;
 
 CREATE TABLE IF NOT EXISTS video_audit (

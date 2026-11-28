@@ -75,7 +75,7 @@ npm run dev
 脚本用途与执行顺序见 [database/README.md](database/README.md)。一次性跑完全部脚本：
 
 ```bash
-./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11、13）
+./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11、13、14）
 ./scripts/init-database.sh --perf   # 追加造数与性能/高级查询（07、08、09、12）
 ```
 

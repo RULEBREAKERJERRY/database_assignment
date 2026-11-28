@@ -1,3 +1,4 @@
+SET NAMES utf8mb4;
 USE short_video;
 
 INSERT INTO video_categories(name, sort_order) VALUES

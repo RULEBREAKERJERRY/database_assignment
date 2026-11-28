@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http, { dataOf, requestId } from '../../api/http'
+import VideoCover from '../../components/VideoCover.vue'
 import { useAuthStore } from '../../stores/auth'
 import type { DataRow, PageResult } from '../../types'
 
@@ -122,7 +123,9 @@ watch(() => route.params.id, load)
       <el-tab-pane label="公开作品" name="works">
         <div class="video-grid">
           <router-link v-for="v in videos" :key="v.id" :to="`/videos/${v.id}`" class="video-card">
-            <div class="video-thumb">▶</div>
+            <div class="video-thumb">
+              <VideoCover :file-path="v.filePath ?? v.file_path" />
+            </div>
             <div class="video-card-body">
               <h3>{{ v.title }}</h3>
               <span class="muted">{{ fmt(v.publishedAt || v.published_at) }}</span>
