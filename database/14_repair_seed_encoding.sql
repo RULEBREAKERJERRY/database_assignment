@@ -55,24 +55,24 @@ WHERE u.username = 'admin';
 UPDATE users u
 JOIN seed_text t ON t.field_name = 'bio' AND CAST(u.bio AS BINARY) = t.corrupt
 SET u.bio = t.original, u.updated_at = u.updated_at
-WHERE u.username IN ('admin', 'alice', 'bob');
+WHERE u.username IN ('admin', 'alice', 'bob', 'Tom', 'Jerry');
 
 UPDATE videos v
-JOIN users u ON v.author_id = u.id AND u.username = 'alice'
+JOIN users u ON v.author_id = u.id AND u.username IN ('alice', 'Tom')
 JOIN seed_text t ON t.field_name = 'title' AND CAST(v.title AS BINARY) = t.corrupt
 SET v.title = t.original, v.updated_at = v.updated_at
 WHERE v.file_path = '/media/videos/sample-demo.mp4';
 
 UPDATE videos v
-JOIN users u ON v.author_id = u.id AND u.username = 'alice'
+JOIN users u ON v.author_id = u.id AND u.username IN ('alice', 'Tom')
 JOIN seed_text t ON t.field_name = 'description' AND CAST(v.description AS BINARY) = t.corrupt
 SET v.description = t.original, v.updated_at = v.updated_at
 WHERE v.file_path = '/media/videos/sample-demo.mp4';
 
 UPDATE comments c
-JOIN users commenter ON c.user_id = commenter.id AND commenter.username = 'bob'
+JOIN users commenter ON c.user_id = commenter.id AND commenter.username IN ('bob', 'Jerry')
 JOIN videos v ON c.video_id = v.id AND v.file_path = '/media/videos/sample-demo.mp4'
-JOIN users author ON v.author_id = author.id AND author.username = 'alice'
+JOIN users author ON v.author_id = author.id AND author.username IN ('alice', 'Tom')
 JOIN seed_text t ON t.field_name = 'comment' AND CAST(c.content AS BINARY) = t.corrupt
 SET c.content = t.original;
 

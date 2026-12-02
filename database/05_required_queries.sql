@@ -1,8 +1,8 @@
 USE short_video;
 
 -- 参数示例；实际运行时可按需修改。
-SET @user_id = (SELECT id FROM users WHERE username = 'bob');
-SET @video_id = (SELECT id FROM videos WHERE title = '三秒渐变演示视频' LIMIT 1);
+SET @user_id = (SELECT id FROM users WHERE username = 'Jerry');
+SET @video_id = (SELECT video_id FROM play_records WHERE request_id = 'seed-play-1');
 SET @start_time = DATE_SUB(NOW(), INTERVAL 30 DAY);
 SET @end_time = NOW();
 

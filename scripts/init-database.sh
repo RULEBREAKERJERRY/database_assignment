@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 按顺序执行 database/ 下的全部脚本。
 #
-#   ./scripts/init-database.sh          结构 + 种子 + 演示脚本（01—06、10、11、13、14）
+#   ./scripts/init-database.sh          结构 + 种子 + 演示脚本（01—06、10、11、13—15）
 #   ./scripts/init-database.sh --perf   追加造数与性能/高级查询（07、08、09、12）
 #
 # 已有数据卷只需补装审计时，按 README 单独执行 10_triggers.sql。
@@ -31,8 +31,8 @@ run_script() {
 echo "==> docker compose up -d --wait mysql"
 docker compose up -d --wait mysql >/dev/null
 
-# 先修复已有库的种子文本，再导入种子，避免同一类别生成两条记录。
-for n in 01 02 03 14 04 05 06; do
+# 先修复旧种子文本并原地改名，再导入新版种子。
+for n in 01 02 03 14 15 04 05 06; do
     run_script "database/${n}"*.sql
 done
 

@@ -49,7 +49,16 @@ SELECT @user_base + (n - 1) % 1000,
        @cat_base + (n - 1) % @cat_count,
        CONCAT('规模测试视频', LPAD(n, 5, '0')),
        '规模扩展实验生成',
-       '/media/videos/sample-demo.mp4',
+       ELT(((n - 1) % 8) * 2 + (FLOOR((n - 1) / 8) % 2) + 1,
+           '/media/videos/life-drinking-cat.webm',          '/media/videos/life-rainy-window.webm',
+           '/media/videos/food-fried-rice.webm',            '/media/videos/food-czech-goulash.webm',
+           '/media/videos/travel-cloudy-beach.webm',        '/media/videos/travel-helsinki-tram.webm',
+           '/media/videos/knowledge-blocked-pendulum.webm', '/media/videos/knowledge-newtons-cradle.webm',
+           '/media/videos/tech-nasa-crew1.webm',            '/media/videos/tech-robot-catching.webm',
+           '/media/videos/music-cave-flute.webm',           '/media/videos/music-digital-handpan.webm',
+           '/media/videos/sports-badminton.webm',           '/media/videos/sports-table-tennis.webm',
+           '/media/videos/other-origami-icosahedron.webm',  '/media/videos/other-pottery-wheel.webm'
+       ),
        DATE_SUB(NOW(), INTERVAL (n % 90) DAY)
 FROM seq;
 

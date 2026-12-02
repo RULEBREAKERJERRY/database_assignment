@@ -9,7 +9,7 @@ SUFFIX="${SUFFIX:-$(date +%H%M%S)}"
 A="e2e_alice_${SUFFIX}"
 B="e2e_bob_${SUFFIX}"
 PASS="password123"
-VIDEO_FILE="${VIDEO_FILE:-storage/videos/sample-demo.mp4}"
+VIDEO_FILE="${VIDEO_FILE:-storage/videos/life-drinking-cat.webm}"
 
 ok=0
 fail=0

@@ -27,14 +27,42 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM videos WHERE title = CONCAT('性能测试视频', LPAD(i, 4, '0'))) THEN
             SELECT id INTO uid FROM users
             WHERE username = CONCAT('perf_user_', LPAD(MOD(i - 1, 100) + 1, 3, '0'));
-            -- 分类轮转，保证每个分类都有作品，避免「分类内排名」一类查询只命中一个分类。
+            -- 分类轮转，并按分类匹配真实本地演示视频，保证性能测试视频也可播放与抽帧。
             INSERT INTO videos(author_id, category_id, title, description, file_path, published_at)
-            VALUES (uid, default_category_id + (i - 1) % category_count, CONCAT('性能测试视频', LPAD(i, 4, '0')),
-                    '由可重复运行脚本生成', '/samples/performance.mp4',
-                    DATE_SUB(NOW(), INTERVAL MOD(i, 30) DAY));
+            VALUES (
+                uid,
+                default_category_id + (i - 1) % category_count,
+                CONCAT('性能测试视频', LPAD(i, 4, '0')),
+                '由可重复运行脚本生成',
+                ELT(((i - 1) % 8) * 2 + (FLOOR((i - 1) / 8) % 2) + 1,
+                    '/media/videos/life-drinking-cat.webm',       '/media/videos/life-rainy-window.webm',
+                    '/media/videos/food-fried-rice.webm',         '/media/videos/food-czech-goulash.webm',
+                    '/media/videos/travel-cloudy-beach.webm',     '/media/videos/travel-helsinki-tram.webm',
+                    '/media/videos/knowledge-blocked-pendulum.webm', '/media/videos/knowledge-newtons-cradle.webm',
+                    '/media/videos/tech-nasa-crew1.webm',         '/media/videos/tech-robot-catching.webm',
+                    '/media/videos/music-cave-flute.webm',        '/media/videos/music-digital-handpan.webm',
+                    '/media/videos/sports-badminton.webm',        '/media/videos/sports-table-tennis.webm',
+                    '/media/videos/other-origami-icosahedron.webm', '/media/videos/other-pottery-wheel.webm'
+                ),
+                DATE_SUB(NOW(), INTERVAL MOD(i, 30) DAY)
+            );
         END IF;
         SET i = i + 1;
     END WHILE;
+
+    UPDATE videos
+    SET file_path = ELT((id % 18) + 1,
+        '/media/videos/life-drinking-cat.webm',          '/media/videos/life-rainy-window.webm',
+        '/media/videos/food-fried-rice.webm',            '/media/videos/food-czech-goulash.webm',
+        '/media/videos/travel-cloudy-beach.webm',        '/media/videos/travel-helsinki-tram.webm',
+        '/media/videos/knowledge-blocked-pendulum.webm', '/media/videos/knowledge-newtons-cradle.webm',
+        '/media/videos/tech-nasa-crew1.webm',            '/media/videos/tech-robot-catching.webm',
+        '/media/videos/music-cave-flute.webm',           '/media/videos/music-digital-handpan.webm',
+        '/media/videos/sports-badminton.webm',           '/media/videos/sports-table-tennis.webm',
+        '/media/videos/other-origami-icosahedron.webm',  '/media/videos/other-pottery-wheel.webm',
+        '/media/videos/other-eraser-stop-motion.webm',   '/media/videos/other-domino-stairs.webm'
+    )
+    WHERE file_path = '/samples/performance.mp4';
 
     DROP TEMPORARY TABLE IF EXISTS perf_users;
     DROP TEMPORARY TABLE IF EXISTS perf_videos;

@@ -14,14 +14,29 @@
 
 ### 1. 启动数据库
 
-复制环境配置并启动 MySQL：
+如果当前工作区已迁入本机 MySQL，在仓库根目录运行：
 
 ```bash
-cp .env.example .env
+./scripts/start-mysql-local.sh
+```
+
+本机项目实例使用 `127.0.0.1:3308/short_video`。`./scripts/start-backend.sh` 会识别已准备好的本机实例并连接该端口。通过 `DB_URL` 启动时，以指定的连接地址为准。
+
+#### 使用 Docker Compose 的启动方式
+
+在仓库根目录启动 MySQL。默认配置可直接使用。
+
+```bash
 docker compose up -d --wait mysql
 ```
 
 MySQL 首次创建数据卷时会自动执行 `01_schema.sql` 至 `04_seed.sql` 和 `10_triggers.sql`，包括视频审计表及触发器。
+
+已有数据卷若仍使用 `alice` 和 `bob`，在数据库启动后执行一次改名脚本。账号 ID、密码和关联记录均会保留。
+
+```bash
+docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < database/15_rename_demo_users.sql
+```
 
 已有数据卷可直接补装审计表和触发器，原有数据与审计记录会保留。在仓库根目录运行：
 
@@ -40,7 +55,7 @@ export JAVA_HOME="$(/usr/libexec/java_home -v 11)" # macOS 多 JDK 环境需要
 mvn spring-boot:run
 ```
 
-也可以在项目根目录执行 `./scripts/start-backend.sh`，脚本会在 macOS 上自动选择 Java 11。
+也可以在项目根目录执行 `./scripts/start-backend.sh`，脚本会在 macOS 上自动选择 Java 11。使用本机项目实例且直接运行 Maven 时，执行 `DB_PORT=3308 mvn spring-boot:run`。
 
 后端默认地址：`http://localhost:8080`。
 
@@ -60,22 +75,23 @@ npm run dev
 
 初始化账号的密码均为 `password`：
 
-| 账号 | 身份 |
-|---|---|
-| `admin` | 管理员 |
-| `alice` | 普通用户 |
-| `bob` | 普通用户 |
+| 账号 | 昵称 | 身份 |
+|---|---|---|
+| `admin` | 平台管理员 | 管理员 |
+| `Tom` | Tom | 普通用户 |
+| `Jerry` | Jerry | 普通用户 |
+| `preview_lin` / `preview_song` / `preview_su` / `preview_gu` | 林岚 / 宋野 / 苏黎 / 顾舟 | 演示创作者（普通用户） |
 
 这些账号仅供本地课程演示，正式部署前必须修改密码与 JWT 密钥。
 
-初始化后首页包含一条可播放的 CC0 示例视频和一组可人工核验的互动历史；素材来源说明见 [storage/videos/README.md](storage/videos/README.md)。
+初始化后系统预置 **18 条覆盖全部 8 个分类的可播放示例视频**、**2 条逻辑删除样例**以及多组可人工核验的互动历史；素材来源与许可说明见 [storage/videos/README.md](storage/videos/README.md)。
 
 ## 数据库脚本
 
 脚本用途与执行顺序见 [database/README.md](database/README.md)。一次性跑完全部脚本：
 
 ```bash
-./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11、13、14）
+./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11、13—15）
 ./scripts/init-database.sh --perf   # 追加造数与性能/高级查询（07、08、09、12）
 ```
 

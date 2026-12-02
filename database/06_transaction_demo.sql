@@ -1,6 +1,6 @@
 USE short_video;
 
--- 点赞业务的原子性演示。测试前请确保 alice 和 bob 存在，且 bob 至少有一个未删除视频。
+-- 点赞业务的原子性演示。测试前请选择一个已发布的视频和一位尚未点赞的用户。
 -- 后端 InteractionService 使用同样的事务边界。
 DROP PROCEDURE IF EXISTS demo_like_success;
 DROP PROCEDURE IF EXISTS demo_like_rollback;

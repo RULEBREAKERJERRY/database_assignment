@@ -8,8 +8,15 @@ frontend/dist/
 frontend/*.tsbuildinfo
 storage/videos/*
 !storage/videos/.gitkeep
-!storage/videos/sample-demo.mp4
 !storage/videos/README.md
+!storage/videos/life-*.webm
+!storage/videos/food-*.webm
+!storage/videos/travel-*.webm
+!storage/videos/knowledge-*.webm
+!storage/videos/tech-*.webm
+!storage/videos/music-*.webm
+!storage/videos/sports-*.webm
+!storage/videos/other-*.webm
 
 # 本地独立实验环境（MySQL 8.0.40 免安装包、数据目录、venv、浏览器验证脚本），不入库
 .local/
