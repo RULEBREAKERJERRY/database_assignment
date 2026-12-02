@@ -13,14 +13,18 @@ const categories = ref<DataRow[]>([])
 const dialog = ref(false)
 const form = reactive({ id: 0, title: '', description: '', categoryId: 0 })
 const keyword = ref('')
+const statusFilter = ref<'ALL' | 'PUBLISHED' | 'DELETED'>('ALL')
 const viewMode = ref<'list' | 'cards'>('list')
 const saving = ref(false)
 const deletingId = ref<number | null>(null)
 
 const filteredRows = computed(() => {
   const key = keyword.value.trim().toLowerCase()
-  if (!key) return rows.value
-  return rows.value.filter(row => String(row.title || '').toLowerCase().includes(key))
+  return rows.value.filter(row => {
+    if (statusFilter.value !== 'ALL' && row.status !== statusFilter.value) return false
+    if (!key) return true
+    return String(row.title || '').toLowerCase().includes(key)
+  })
 })
 const publishedCount = computed(() => rows.value.filter(row => row.status === 'PUBLISHED').length)
 const deletedCount = computed(() => rows.value.filter(row => row.status === 'DELETED').length)
@@ -54,11 +58,15 @@ async function save() {
 }
 
 async function remove(row: DataRow) {
-  await ElMessageBox.confirm(`确认删除“${row.title}”？历史行为将保留。`, '逻辑删除')
+  await ElMessageBox.confirm(`确认删除“${row.title}”？删除采用逻辑删除，历史行为与审计记录将完整保留。`, '逻辑删除作品', {
+    confirmButtonText: '确认删除',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
   deletingId.value = row.id
   try {
     await http.delete(`/videos/${row.id}`)
-    ElMessage.success('作品已删除')
+    ElMessage.success('作品已逻辑删除')
     await load()
   } finally {
     deletingId.value = null
@@ -74,65 +82,100 @@ onMounted(async () => {
 <template>
   <div class="page works-page">
     <PageHeader
-      title="我的作品"
-      subtitle="维护标题、简介和分类；删除采用逻辑删除，历史行为仍然保留。">
+      title="作品管理工作台"
+      badge="Creator Studio"
+      subtitle="维护作品标题、简介与频道分类；删除采用逻辑删除并自动触发数据库状态审计。">
       <router-link to="/upload">
-        <el-button type="primary"><AppIcon name="plus" :size="16" />发布作品</el-button>
+        <el-button type="primary"><AppIcon name="plus" :size="15" />发布新作品</el-button>
       </router-link>
     </PageHeader>
 
-    <div class="works-summary">
-      <div><b>{{ rows.length }}</b><span>全部作品</span></div>
-      <div><b>{{ publishedCount }}</b><span>已发布</span></div>
-      <div><b>{{ deletedCount }}</b><span>已删除</span></div>
-      <div><b>{{ totalPlays }}</b><span>累计播放</span></div>
+    <div class="kpi-strip">
+      <div class="kpi-tile coral">
+        <span class="tile-icon"><AppIcon name="video" :size="18" /></span>
+        <div><b>{{ rows.length }}</b><span>全部作品</span></div>
+      </div>
+      <div class="kpi-tile emerald">
+        <span class="tile-icon"><AppIcon name="check" :size="18" /></span>
+        <div><b>{{ publishedCount }}</b><span>公开发布中</span></div>
+      </div>
+      <div class="kpi-tile amber">
+        <span class="tile-icon"><AppIcon name="trash" :size="18" /></span>
+        <div><b>{{ deletedCount }}</b><span>已逻辑删除</span></div>
+      </div>
+      <div class="kpi-tile blue">
+        <span class="tile-icon"><AppIcon name="eye" :size="18" /></span>
+        <div><b>{{ totalPlays }}</b><span>累计总播放</span></div>
+      </div>
     </div>
 
     <div class="works-toolbar">
-      <div class="works-search">
-        <AppIcon name="search" :size="16" />
-        <input v-model="keyword" placeholder="搜索我的作品标题" />
+      <div class="toolbar-left">
+        <div class="works-search">
+          <AppIcon name="search" :size="16" />
+          <input v-model="keyword" placeholder="搜索我的作品标题…" />
+        </div>
+        <div class="status-tabs">
+          <button type="button" :class="{ active: statusFilter === 'ALL' }" @click="statusFilter = 'ALL'">全部</button>
+          <button type="button" :class="{ active: statusFilter === 'PUBLISHED' }" @click="statusFilter = 'PUBLISHED'">已发布</button>
+          <button type="button" :class="{ active: statusFilter === 'DELETED' }" @click="statusFilter = 'DELETED'">已删除</button>
+        </div>
       </div>
+
       <div class="view-toggle" aria-label="切换显示方式">
-        <button :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">列表</button>
-        <button :class="{ active: viewMode === 'cards' }" @click="viewMode = 'cards'">卡片</button>
+        <button type="button" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">
+          <AppIcon name="list" :size="15" />列表
+        </button>
+        <button type="button" :class="{ active: viewMode === 'cards' }" @click="viewMode = 'cards'">
+          <AppIcon name="grid" :size="15" />卡片
+        </button>
       </div>
     </div>
 
     <div v-if="viewMode === 'list'" class="panel table-panel">
       <el-table :data="filteredRows">
-        <el-table-column label="作品" min-width="260">
+        <el-table-column label="作品信息" min-width="290">
           <template #default="scope">
             <div class="work-title-cell">
               <div class="work-mini-cover">
                 <VideoCover :file-path="scope.row.status === 'PUBLISHED' ? (scope.row.filePath ?? scope.row.file_path) : undefined" />
               </div>
-              <div>
-                <router-link :to="`/videos/${scope.row.id}`">{{ scope.row.title }}</router-link>
-                <span>ID {{ scope.row.id }}</span>
+              <div class="work-meta">
+                <router-link v-if="scope.row.status === 'PUBLISHED'" :to="`/videos/${scope.row.id}`" class="work-link">
+                  {{ scope.row.title }}
+                </router-link>
+                <span v-else class="work-deleted-title">{{ scope.row.title }}</span>
+                <small>ID #{{ scope.row.id }} · {{ scope.row.categoryName || scope.row.category_name || '未分类' }}</small>
               </div>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="110">
+        <el-table-column label="状态" width="115">
           <template #default="scope">
             <span class="status-pill" :class="scope.row.status === 'PUBLISHED' ? 'published' : 'deleted'">
               {{ scope.row.status === 'PUBLISHED' ? '已发布' : '已删除' }}
             </span>
           </template>
         </el-table-column>
+        <el-table-column label="播放 / 获赞 / 评论" width="165">
+          <template #default="scope">
+            <div class="metric-inline">
+              <span><AppIcon name="eye" :size="13" />{{ scope.row.playCount ?? scope.row.play_count ?? 0 }}</span>
+              <span><AppIcon name="heart" :size="13" />{{ scope.row.currentLikeCount ?? scope.row.current_like_count ?? 0 }}</span>
+              <span><AppIcon name="comment" :size="13" />{{ scope.row.validCommentCount ?? scope.row.valid_comment_count ?? 0 }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="发布时间" width="165">
           <template #default="scope">{{ fmt(scope.row.publishedAt || scope.row.published_at) }}</template>
         </el-table-column>
-        <el-table-column label="播放" width="90" align="right">
-          <template #default="scope">{{ scope.row.playCount ?? scope.row.play_count ?? 0 }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="170" align="right">
+        <el-table-column label="操作" width="165" align="right">
           <template #default="scope">
             <el-button size="small" :disabled="scope.row.status !== 'PUBLISHED'" @click="edit(scope.row)">编辑</el-button>
             <el-button
               size="small"
               type="danger"
+              plain
               :disabled="scope.row.status !== 'PUBLISHED'"
               :loading="deletingId === scope.row.id"
               @click="remove(scope.row)">
@@ -141,25 +184,29 @@ onMounted(async () => {
           </template>
         </el-table-column>
       </el-table>
-      <EmptyState v-if="!filteredRows.length" icon="video" title="没有匹配的作品" />
+      <EmptyState v-if="!filteredRows.length" icon="video" title="没有匹配的作品" description="可以调整关键词或发布你的第一条作品。" />
     </div>
 
     <div v-else-if="filteredRows.length" class="works-grid">
       <article v-for="row in filteredRows" :key="row.id" class="work-card">
-        <router-link class="work-cover" :to="`/videos/${row.id}`">
+        <component
+          :is="row.status === 'PUBLISHED' ? 'router-link' : 'div'"
+          class="work-cover"
+          :to="row.status === 'PUBLISHED' ? `/videos/${row.id}` : undefined">
           <VideoCover :file-path="row.status === 'PUBLISHED' ? (row.filePath ?? row.file_path) : undefined" />
           <span class="status-pill" :class="row.status === 'PUBLISHED' ? 'published' : 'deleted'">
             {{ row.status === 'PUBLISHED' ? '已发布' : '已删除' }}
           </span>
-        </router-link>
+        </component>
         <div class="work-card-body">
           <h3>{{ row.title }}</h3>
-          <p>{{ fmt(row.publishedAt || row.published_at) }}</p>
+          <p>{{ fmt(row.publishedAt || row.published_at) }} · 播放 {{ row.playCount ?? row.play_count ?? 0 }}</p>
           <div class="work-actions">
             <el-button size="small" :disabled="row.status !== 'PUBLISHED'" @click="edit(row)">编辑</el-button>
             <el-button
               size="small"
               type="danger"
+              plain
               :disabled="row.status !== 'PUBLISHED'"
               :loading="deletingId === row.id"
               @click="remove(row)">
@@ -171,7 +218,7 @@ onMounted(async () => {
     </div>
     <EmptyState v-else icon="video" title="没有匹配的作品" />
 
-    <el-dialog v-model="dialog" title="修改作品" width="520px">
+    <el-dialog v-model="dialog" title="编辑作品信息" width="520px">
       <el-form label-position="top">
         <el-form-item label="标题">
           <el-input v-model="form.title" maxlength="120" show-word-limit />
@@ -179,7 +226,7 @@ onMounted(async () => {
         <el-form-item label="简介">
           <el-input v-model="form.description" type="textarea" :rows="5" maxlength="1000" show-word-limit />
         </el-form-item>
-        <el-form-item label="分类">
+        <el-form-item label="频道分类">
           <el-select v-model="form.categoryId" style="width:100%">
             <el-option v-for="category in categories" :key="category.id" :label="category.name" :value="category.id" />
           </el-select>
@@ -187,109 +234,178 @@ onMounted(async () => {
       </el-form>
       <template #footer>
         <el-button @click="dialog = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存修改</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <style scoped>
-.works-summary {
+.kpi-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.works-summary div {
-  padding: 17px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  text-align: center;
-}
-.works-summary b {
-  display: block;
-  color: var(--text);
-  font-size: 22px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.works-summary span { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
-.works-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
+.kpi-tile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.tile-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+}
+.kpi-tile.coral .tile-icon { background: var(--brand-soft); color: var(--brand-deep); }
+.kpi-tile.emerald .tile-icon { background: var(--success-soft); color: #059669; }
+.kpi-tile.amber .tile-icon { background: var(--warning-soft); color: #d97706; }
+.kpi-tile.blue .tile-icon { background: var(--accent-blue-soft); color: #0284c7; }
+.kpi-tile b {
+  display: block;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-tile span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.works-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
 .works-search {
   display: flex;
-  width: min(420px, 100%);
-  min-height: 40px;
+  width: min(300px, 100%);
+  height: 36px;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  border-radius: 9px;
+  background: var(--surface-subtle);
   color: var(--muted);
 }
-.works-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
+.works-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.status-tabs,
 .view-toggle {
-  display: flex;
-  flex: none;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
   background: var(--surface-subtle);
 }
+.status-tabs button,
 .view-toggle button {
-  padding: 6px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
 }
-.view-toggle button.active { background: var(--surface); color: var(--brand); box-shadow: 0 1px 2px rgb(24 24 27 / 6%); }
-.table-panel { padding: 8px 14px 14px; }
+.status-tabs button.active,
+.view-toggle button.active {
+  background: var(--surface);
+  color: var(--brand-deep);
+  box-shadow: var(--shadow-xs);
+}
+
+.table-panel { padding: 8px 16px 18px; }
 .work-title-cell {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 0;
 }
 .work-mini-cover {
-  width: 72px;
-  overflow: hidden;
+  width: 92px;
+  aspect-ratio: 16 / 9;
   flex: none;
-  border-radius: 8px;
-  aspect-ratio: 16 / 10;
-}
-.work-title-cell > div:last-child { display: grid; min-width: 0; gap: 3px; }
-.work-title-cell a {
   overflow: hidden;
-  color: var(--text);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-radius: 8px;
+  background: var(--player);
 }
-.work-title-cell a:hover { color: var(--brand); }
-.work-title-cell span { color: var(--muted-light); font-size: 12px; }
+.work-meta { min-width: 0; display: grid; gap: 3px; }
+.work-link {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+.work-link:hover { color: var(--brand-deep); }
+.work-deleted-title {
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: line-through;
+}
+.work-meta small { color: var(--muted-light); font-size: 11.5px; }
+
+.metric-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.metric-inline span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .status-pill {
   display: inline-flex;
-  padding: 4px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
 }
-.status-pill.published { background: var(--success-soft); color: var(--success); }
+.status-pill.published { background: var(--success-soft); color: #059669; }
 .status-pill.deleted { background: var(--surface-subtle); color: var(--muted); }
+
 .works-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 18px;
 }
 .work-card {
@@ -297,23 +413,29 @@ onMounted(async () => {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--shadow-xs);
 }
-.work-cover { position: relative; display: block; aspect-ratio: 16 / 10; }
-.work-cover .status-pill { position: absolute; top: 10px; left: 10px; }
-.work-card-body { padding: 14px; }
-.work-card-body h3 {
-  overflow: hidden;
-  margin: 0;
-  color: var(--text);
-  font-size: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.work-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: var(--player);
 }
-.work-card-body p { margin: 6px 0 14px; color: var(--muted); font-size: 12px; }
+.work-cover .status-pill {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+.work-card-body { padding: 14px 16px; }
+.work-card-body h3 { margin: 0; font-size: 15px; font-weight: 650; }
+.work-card-body p { margin: 6px 0 12px; color: var(--muted); font-size: 12px; }
 .work-actions { display: flex; gap: 8px; }
-@media (max-width: 760px) {
-  .works-summary { grid-template-columns: repeat(2, 1fr); }
-  .works-toolbar { align-items: stretch; flex-direction: column; }
-  .works-search { width: 100%; }
+
+@media (max-width: 900px) {
+  .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .kpi-strip { grid-template-columns: 1fr; }
 }
 </style>

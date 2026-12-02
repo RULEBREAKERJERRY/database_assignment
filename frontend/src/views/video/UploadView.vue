@@ -27,11 +27,14 @@ const canSubmit = computed(() => Boolean(file.value && form.title.trim() && form
 function chooseFile(selected?: File) {
   if (!selected) return
   if (!selected.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v)$/i.test(selected.name)) {
-    ElMessage.warning('请选择视频文件')
+    ElMessage.warning('请选择合法的视频文件')
     return
   }
   if (objectUrl) URL.revokeObjectURL(objectUrl)
   file.value = selected
+  if (!form.title.trim()) {
+    form.title = selected.name.replace(/\.[^.]+$/, '').slice(0, 80)
+  }
   objectUrl = URL.createObjectURL(selected)
   progress.value = 0
 }
@@ -42,7 +45,7 @@ function onDrop(event: DragEvent) {
 }
 
 async function submit() {
-  if (!canSubmit.value) return ElMessage.warning('请填写标题、分类并选择视频')
+  if (!canSubmit.value) return ElMessage.warning('请填写标题、选择分类并添加视频文件')
   const body = new FormData()
   body.append('title', form.title)
   body.append('description', form.description)
@@ -65,6 +68,9 @@ async function submit() {
 
 onMounted(async () => {
   categories.value = dataOf<DataRow[]>(await http.get('/categories'))
+  if (categories.value.length && !form.categoryId) {
+    form.categoryId = categories.value[0].id
+  }
 })
 
 onBeforeUnmount(() => {
@@ -75,8 +81,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="page upload-page">
     <PageHeader
-      title="发布新作品"
-      subtitle="上传视频、补充作品信息，成功后作品将直接公开发布。" />
+      title="投稿中心 · 发布新作品"
+      badge="Upload Studio"
+      subtitle="选择本地 MP4 / WebM 视频并补充元数据，提交后文件保存至本地媒体库、相对路径写入数据库。" />
 
     <div class="upload-layout">
       <section class="media-column">
@@ -89,54 +96,85 @@ onBeforeUnmount(() => {
           @drop.prevent="onDrop">
           <input type="file" accept="video/*" @change="chooseFile(($event.target as HTMLInputElement).files?.[0])" />
           <span class="drop-icon"><AppIcon name="upload" :size="30" /></span>
-          <strong>拖拽视频到这里，或点击选择</strong>
-          <small>支持常见 MP4、WebM、MOV 格式，单文件不超过 200 MB</small>
+          <strong>拖拽视频文件到此处，或点击选择</strong>
+          <small>支持 MP4、WebM、MOV 格式 · 单文件最大 200 MB · 可直接选用 storage/videos 下的分类素材</small>
+          <span class="choose-pill">选择本地视频</span>
         </label>
 
         <div v-else class="preview-card">
-          <video :src="previewUrl" controls />
+          <video :src="previewUrl" controls playsinline />
           <div class="file-meta">
             <AppIcon name="video" :size="18" />
             <span>{{ fileMeta }}</span>
-            <button type="button" @click="file = undefined">重新选择</button>
+            <button type="button" @click="file = undefined">更换视频</button>
           </div>
         </div>
 
-        <div class="publish-checklist">
-          <h3>发布前检查</h3>
-          <p :class="{ done: Boolean(file) }">已选择可播放的视频文件</p>
-          <p :class="{ done: Boolean(form.title.trim()) }">标题能够清楚表达作品内容</p>
-          <p :class="{ done: Boolean(form.categoryId) }">已选择正确分类，便于首页筛选</p>
+        <div class="panel checklist-panel">
+          <h3>发布准备度检查</h3>
+          <div class="check-grid">
+            <div class="check-item" :class="{ done: Boolean(file) }">
+              <span><AppIcon name="check" :size="14" /></span>
+              <div>
+                <strong>视频文件就绪</strong>
+                <small>{{ file ? '已装载本地预览' : '等待选择视频文件' }}</small>
+              </div>
+            </div>
+            <div class="check-item" :class="{ done: Boolean(form.title.trim()) }">
+              <span><AppIcon name="check" :size="14" /></span>
+              <div>
+                <strong>作品标题非空</strong>
+                <small>受数据库 ck_videos_title 约束</small>
+              </div>
+            </div>
+            <div class="check-item" :class="{ done: Boolean(form.categoryId) }">
+              <span><AppIcon name="check" :size="14" /></span>
+              <div>
+                <strong>所属频道分区</strong>
+                <small>外键关联 video_categories</small>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="form-panel panel">
+      <section class="panel form-panel">
         <el-form label-position="top" @submit.prevent="submit">
-          <el-form-item label="视频标题" required>
-            <el-input v-model="form.title" maxlength="120" show-word-limit placeholder="给作品起一个清晰的标题" />
+          <el-form-item label="作品标题" required>
+            <el-input v-model="form.title" maxlength="120" show-word-limit placeholder="给作品起一个清晰吸睛的标题" />
           </el-form-item>
+
+          <el-form-item label="选择频道分区" required>
+            <div class="category-pills">
+              <button
+                v-for="cat in categories"
+                :key="cat.id"
+                type="button"
+                :class="{ active: form.categoryId === cat.id }"
+                @click="form.categoryId = cat.id">
+                {{ cat.name }}
+              </button>
+            </div>
+          </el-form-item>
+
           <el-form-item label="作品简介">
             <el-input
               v-model="form.description"
               type="textarea"
-              :rows="6"
+              :rows="5"
               maxlength="1000"
               show-word-limit
-              placeholder="介绍作品内容、亮点或创作背景" />
-          </el-form-item>
-          <el-form-item label="分类" required>
-            <el-select v-model="form.categoryId" placeholder="选择作品分类" style="width:100%">
-              <el-option v-for="category in categories" :key="category.id" :label="category.name" :value="category.id" />
-            </el-select>
+              placeholder="补充画面看点、拍摄地点或创作背景（选填）" />
           </el-form-item>
 
           <div v-if="busy" class="upload-progress">
             <el-progress :percentage="progress" :stroke-width="8" />
-            <span>正在上传，请勿关闭页面</span>
+            <span>正在上传并写入数据库，请稍候…</span>
           </div>
 
           <el-button class="submit-button" type="primary" native-type="submit" :loading="busy" :disabled="!canSubmit">
-            {{ busy ? '正在发布' : '上传并发布' }}
+            <AppIcon name="upload" :size="16" />
+            {{ busy ? '正在发布…' : '立即投稿发布' }}
           </el-button>
         </el-form>
       </section>
@@ -145,28 +183,28 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.upload-page { max-width: calc(1100px + (2 * var(--page-gutter))); }
 .upload-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 22px;
+  grid-template-columns: minmax(0, 1.15fr) 420px;
+  gap: 20px;
   align-items: start;
 }
 .media-column { display: grid; gap: 16px; min-width: 0; }
+
 .drop-zone {
   display: grid;
-  min-height: 390px;
+  min-height: 360px;
   place-content: center;
   justify-items: center;
   gap: 12px;
-  padding: 32px;
-  border: 1.5px dashed var(--line-strong);
-  border-radius: 20px;
+  padding: 36px;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-panel);
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
   text-align: center;
-  transition: border-color .16s ease, background-color .16s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
 .drop-zone:hover,
 .drop-zone.dragging {
@@ -176,20 +214,32 @@ onBeforeUnmount(() => {
 .drop-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop-icon {
   display: grid;
-  width: 66px;
-  height: 66px;
+  width: 64px;
+  height: 64px;
   place-items: center;
-  border-radius: 22px;
+  border-radius: 20px;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-deep);
 }
-.drop-zone strong { font-size: 18px; font-weight: 650; }
-.drop-zone small { max-width: 360px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.drop-zone strong { font-size: 18px; font-weight: 700; }
+.drop-zone small { max-width: 400px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.choose-pill {
+  margin-top: 6px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: 0 6px 14px rgb(251 86 120 / 26%);
+}
+
 .preview-card {
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-panel);
   background: var(--surface);
+  box-shadow: var(--shadow-panel);
 }
 .preview-card video {
   display: block;
@@ -201,7 +251,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 13px 15px;
+  padding: 12px 16px;
   color: var(--text-secondary);
   font-size: 13px;
 }
@@ -213,46 +263,86 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .file-meta button {
-  flex: none;
   border: 0;
   background: transparent;
-  color: var(--brand);
+  color: var(--brand-deep);
   cursor: pointer;
-  font-weight: 500;
+  font-weight: 650;
 }
-.publish-checklist {
-  padding: 18px 20px;
+
+.checklist-panel h3 { margin: 0 0 12px; font-size: 14.5px; font-weight: 700; }
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: var(--surface-subtle);
+}
+.check-item > span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #dce2ec;
+  color: #fff;
+}
+.check-item.done > span {
+  background: var(--success);
+}
+.check-item strong { display: block; font-size: 12.5px; font-weight: 650; }
+.check-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+.category-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.category-pills button {
+  padding: 6px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-.publish-checklist h3 { margin: 0 0 10px; font-size: 15px; }
-.publish-checklist p {
-  position: relative;
-  margin: 8px 0;
-  padding-left: 20px;
-  color: var(--muted);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
   font-size: 13px;
+  font-weight: 600;
+  transition: all 0.15s ease;
 }
-.publish-checklist p::before {
-  position: absolute;
-  left: 0;
-  color: var(--muted-light);
-  content: "○";
+.category-pills button:hover {
+  border-color: var(--brand);
+  color: var(--brand-deep);
 }
-.publish-checklist p.done { color: var(--text-secondary); }
-.publish-checklist p.done::before { color: var(--success); content: "●"; }
-.form-panel { padding: 26px; }
-.submit-button { width: 100%; margin-top: 8px; }
+.category-pills button.active {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+.form-panel { padding: 24px; }
+.submit-button {
+  width: 100%;
+  height: 42px;
+  margin-top: 8px;
+  gap: 6px;
+}
 .upload-progress {
   display: grid;
   gap: 7px;
-  margin: 18px 0 4px;
+  margin: 14px 0 6px;
   color: var(--muted);
   font-size: 12px;
 }
-@media (max-width: 860px) {
+
+@media (max-width: 920px) {
   .upload-layout { grid-template-columns: 1fr; }
-  .drop-zone { min-height: 280px; }
+  .check-grid { grid-template-columns: 1fr; }
 }
 </style>

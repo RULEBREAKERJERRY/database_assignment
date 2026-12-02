@@ -2,25 +2,38 @@
 import { computed } from 'vue'
 
 export type IconName =
-  | 'activity' | 'clock' | 'comment' | 'compass' | 'edit' | 'eye'
-  | 'heart' | 'heart-filled' | 'play' | 'plus' | 'search' | 'share'
-  | 'star' | 'star-filled' | 'trash' | 'upload' | 'user' | 'users' | 'video'
+  | 'activity' | 'arrow-right' | 'check' | 'clock' | 'comment' | 'compass'
+  | 'edit' | 'eye' | 'filter' | 'flame' | 'grid' | 'heart' | 'heart-filled'
+  | 'list' | 'logout' | 'play' | 'plus' | 'refresh' | 'search' | 'share'
+  | 'shield' | 'sidebar' | 'sparkles' | 'star' | 'star-filled' | 'trash'
+  | 'upload' | 'user' | 'users' | 'video'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number | string }>(), { size: 18 })
 
 const icons: Record<IconName, { paths: string[]; filled?: boolean }> = {
   activity: { paths: ['M3 12h4l3-8 4 16 3-8h4'] },
+  'arrow-right': { paths: ['M5 12h14', 'm13 6 6 6-6 6'] },
+  check: { paths: ['m5 12 5 5L20 7'] },
   clock: { paths: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 7v5l3 3'] },
   comment: { paths: ['M20 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 14-5Z'] },
   compass: { paths: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm15.5 8.5-2 5-5 2 2-5 5-2Z'] },
   edit: { paths: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z'] },
   eye: { paths: ['M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'] },
+  filter: { paths: ['M4 5h16l-6.2 7.3v5.2l-3.6 1.8v-7L4 5Z'] },
+  flame: { paths: ['M12 3c1.5 3.2 5 5.2 5 9.5a5 5 0 0 1-10 0c0-2 1-3.8 2.4-5.2-.2 1.6.8 2.6 2 2.7-.4-2.3.1-4.8.6-7Z'] },
+  grid: { paths: ['M4 4h7v7H4V4Z', 'M13 4h7v7h-7V4Z', 'M4 13h7v7H4v-7Z', 'M13 13h7v7h-7v-7Z'] },
   heart: { paths: ['M12 20.5C7 16.5 3 13.3 3 9.2 3 6.4 5.1 4.5 7.7 4.5c1.7 0 3.3.9 4.3 2.3a5.3 5.3 0 0 1 4.3-2.3c2.6 0 4.7 1.9 4.7 4.7 0 4.1-4 7.3-9 11.3Z'] },
   'heart-filled': { paths: ['M12 20.5C7 16.5 3 13.3 3 9.2 3 6.4 5.1 4.5 7.7 4.5c1.7 0 3.3.9 4.3 2.3a5.3 5.3 0 0 1 4.3-2.3c2.6 0 4.7 1.9 4.7 4.7 0 4.1-4 7.3-9 11.3Z'], filled: true },
+  list: { paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3.5 6h.5', 'M3.5 12h.5', 'M3.5 18h.5'] },
+  logout: { paths: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'] },
   play: { paths: ['M8 5.8v12.4c0 .8.9 1.3 1.6.9l9.6-6.2c.7-.4.7-1.4 0-1.8L9.6 4.9C8.9 4.5 8 5 8 5.8Z'], filled: true },
   plus: { paths: ['M12 5v14M5 12h14'] },
+  refresh: { paths: ['M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4', 'M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4'] },
   search: { paths: ['M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15ZM16 16l5 5'] },
   share: { paths: ['M14 6l7 6-7 6v-4C8 14 5 16 3 20c0-7 4-10 11-10V6Z'] },
+  shield: { paths: ['M12 3 4 6.5v5.3c0 5 3.4 8.6 8 10.2 4.6-1.6 8-5.2 8-10.2V6.5L12 3Z', 'm9 12 2 2 4-4'] },
+  sidebar: { paths: ['M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Z', 'M9 3v18'] },
+  sparkles: { paths: ['m12 3 1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3Z', 'm19 15 .9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z'] },
   star: { paths: ['m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.1L12 17l-5.6 3 1.1-6.1L3 9.5l6.2-.9L12 3Z'] },
   'star-filled': { paths: ['m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.1L12 17l-5.6 3 1.1-6.1L3 9.5l6.2-.9L12 3Z'], filled: true },
   trash: { paths: ['M3 6h18', 'M8 6V4h8v2', 'M6 6l1 15h10l1-15', 'M10 11v6M14 11v6'] },
@@ -48,7 +61,7 @@ const boxSize = computed(() => typeof props.size === 'number' ? `${props.size}px
       :d="path"
       :fill="icon.filled ? 'currentColor' : 'none'"
       :stroke="icon.filled ? 'none' : 'currentColor'"
-      stroke-width="1.8"
+      stroke-width="1.85"
       stroke-linecap="round"
       stroke-linejoin="round" />
   </svg>

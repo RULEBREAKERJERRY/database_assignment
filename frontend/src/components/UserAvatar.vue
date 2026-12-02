@@ -3,8 +3,32 @@ import { computed } from 'vue'
 
 const props = withDefaults(defineProps<{ name?: string; size?: number }>(), { name: '?', size: 40 })
 
-const initial = computed(() => String(props.name || '?').trim().slice(0, 1) || '?')
-const style = computed(() => ({ width: `${props.size}px`, height: `${props.size}px`, fontSize: `${Math.max(13, props.size * .38)}px` }))
+const palettes = [
+  ['#fff0f3', '#e11d48', '#fecdd3'],
+  ['#eff6ff', '#2563eb', '#bfdbfe'],
+  ['#ecfdf5', '#059669', '#a7f3d0'],
+  ['#f5f3ff', '#7c3aed', '#ddd6fe'],
+  ['#fffbeb', '#d97706', '#fde68a'],
+  ['#ecfeff', '#0891b2', '#a5f3fc']
+]
+
+const initial = computed(() => String(props.name || '?').trim().slice(0, 1).toUpperCase() || '?')
+
+const palette = computed(() => {
+  const str = String(props.name || '')
+  let hash = 0
+  for (let i = 0; i < str.length; i++) hash = (hash * 31 + str.charCodeAt(i)) >>> 0
+  return palettes[hash % palettes.length]
+})
+
+const style = computed(() => ({
+  width: `${props.size}px`,
+  height: `${props.size}px`,
+  fontSize: `${Math.max(12, Math.round(props.size * 0.4))}px`,
+  background: palette.value[0],
+  color: palette.value[1],
+  boxShadow: `inset 0 0 0 1px ${palette.value[2]}`
+}))
 </script>
 
 <template>
@@ -17,9 +41,8 @@ const style = computed(() => ({ width: `${props.size}px`, height: `${props.size}
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand-deep);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
+  user-select: none;
 }
 </style>

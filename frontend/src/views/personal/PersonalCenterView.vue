@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import http, { dataOf } from '../../api/http'
-import AppIcon from '../../components/AppIcon.vue'
+import AppIcon, { type IconName } from '../../components/AppIcon.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
@@ -27,13 +27,29 @@ const get = (o: DataRow, c: string, s: string) => o[c] ?? o[s] ?? 0
 const isBehaviorTab = computed(() => active.value === 'behaviors')
 const profileName = computed(() => profile.value.nickname || auth.user?.nickname || '?')
 
+const activeMetrics = computed<{ label: string; count: number; icon: IconName; tone: string; tab: string }[]>(() => [
+  { label: '累计观看', count: Number(get(stats.value, 'activePlayCount', 'active_play_count')), icon: 'eye', tone: 'emerald', tab: 'history' },
+  { label: '当前点赞', count: Number(get(stats.value, 'activeLikeCount', 'active_like_count')), icon: 'heart', tone: 'coral', tab: 'likes' },
+  { label: '当前收藏', count: Number(get(stats.value, 'activeFavoriteCount', 'active_favorite_count')), icon: 'star', tone: 'amber', tab: 'favorites' },
+  { label: '累计转发', count: Number(get(stats.value, 'activeShareCount', 'active_share_count')), icon: 'share', tone: 'blue', tab: 'shares' },
+  { label: '有效评论', count: Number(get(stats.value, 'activeCommentCount', 'active_comment_count')), icon: 'comment', tone: 'violet', tab: 'comments' }
+])
+
 const labels: Record<string, string> = {
   PLAY: '播放', LIKE: '点赞', UNLIKE: '取消点赞', FAVORITE: '收藏', UNFAVORITE: '取消收藏',
-  SHARE: '转发', COMMENT: '评论', COMMENT_DELETE: '删除评论', FOLLOW: '关注', UNFOLLOW: '取消关注',
-  history: '观看历史', likes: '当前点赞', favorites: '当前收藏', shares: '转发记录', comments: '评论记录', behaviors: '全部行为'
+  SHARE: '转发', COMMENT: '评论', COMMENT_DELETE: '删除评论', COMMENT_DELETED: '删除评论', FOLLOW: '关注', UNFOLLOW: '取消关注',
+  history: '观看历史', likes: '当前点赞作品', favorites: '当前收藏作品', shares: '转发记录', comments: '评论记录', behaviors: '完整行为时间线'
 }
 
-const rowType = (row: DataRow) => row.behaviorType || row.behavior_type || (active.value === 'history' ? 'PLAY' : active.value.toUpperCase())
+const rowType = (row: DataRow) => row.behaviorType || row.behavior_type || (active.value === 'history' ? 'PLAY' : active.value.toUpperCase().replace(/S$/, ''))
+const rowTone = (row: DataRow) => {
+  const t = rowType(row)
+  if (['UNLIKE', 'UNFAVORITE', 'COMMENT_DELETE', 'COMMENT_DELETED', 'UNFOLLOW'].includes(t)) return 'muted'
+  if (t === 'PLAY') return 'emerald'
+  if (['FAVORITE'].includes(t)) return 'amber'
+  if (['SHARE', 'FOLLOW'].includes(t)) return 'blue'
+  return 'coral'
+}
 const rowTitle = (row: DataRow) => row.videoTitle || row.video_title || row.title || row.targetName || row.target_name || '—'
 const rowVideoId = (row: DataRow) => row.videoId || row.video_id || row.id
 const rowVideoLink = (row: DataRow) => `/videos/${rowVideoId(row)}`
@@ -74,6 +90,11 @@ async function loadTab(requestedPage = 1) {
   }
 }
 
+function switchMetricTab(tab: string) {
+  active.value = tab
+  loadTab(1)
+}
+
 async function saveProfile() {
   saving.value = true
   try {
@@ -85,7 +106,7 @@ async function saveProfile() {
       auth.user.nickname = profile.value.nickname
       localStorage.setItem('user', JSON.stringify(auth.user))
     }
-    ElMessage.success('资料已保存')
+    ElMessage.success('个人资料已保存')
   } finally {
     saving.value = false
   }
@@ -100,96 +121,107 @@ onMounted(async () => {
 
 <template>
   <div class="page center-page">
-    <PageHeader title="个人中心" subtitle="管理个人资料，并追踪自己的观看、互动与行为记录。" />
+    <PageHeader title="个人中心" badge="Account & Activity" subtitle="维护个人公开资料，并集中核验本人的主动观看与互动轨迹。">
+      <router-link v-if="auth.user" :to="`/users/${auth.user.userId}`">
+        <el-button>查看我的公开主页</el-button>
+      </router-link>
+    </PageHeader>
 
-    <div class="identity-row">
-      <div class="identity-card">
-        <UserAvatar :name="profileName" :size="58" />
+    <div class="summary-strip">
+      <button
+        v-for="item in activeMetrics"
+        :key="item.tab"
+        type="button"
+        class="metric-card"
+        :class="[item.tone, { selected: active === item.tab }]"
+        @click="switchMetricTab(item.tab)">
+        <span class="metric-icon"><AppIcon :name="item.icon" :size="18" /></span>
         <div>
-          <h2>{{ profileName }}</h2>
-          <p>@{{ profile.username }} · {{ profile.role === 'ADMIN' ? '管理员' : '普通用户' }}</p>
+          <b>{{ item.count }}</b>
+          <span>{{ item.label }}</span>
         </div>
-      </div>
-      <div class="summary-grid">
-        <div><b>{{ get(stats, 'activePlayCount', 'active_play_count') }}</b><span>播放</span></div>
-        <div><b>{{ get(stats, 'activeLikeCount', 'active_like_count') }}</b><span>点赞</span></div>
-        <div><b>{{ get(stats, 'activeFavoriteCount', 'active_favorite_count') }}</b><span>收藏</span></div>
-        <div><b>{{ get(stats, 'activeShareCount', 'active_share_count') }}</b><span>转发</span></div>
-        <div><b>{{ get(stats, 'activeCommentCount', 'active_comment_count') }}</b><span>评论</span></div>
-      </div>
+      </button>
     </div>
 
     <div class="center-layout">
       <aside class="panel profile-panel">
-        <div class="panel-heading">
-          <h2>个人资料</h2>
-          <span>公开昵称与简介</span>
+        <div class="identity-box">
+          <UserAvatar :name="profileName" :size="56" />
+          <div>
+            <h2>{{ profileName }}</h2>
+            <p>@{{ profile.username }} · {{ profile.role === 'ADMIN' ? '管理员' : '认证用户' }}</p>
+          </div>
         </div>
+
         <el-form label-position="top">
-          <el-form-item label="昵称">
+          <el-form-item label="公开昵称">
             <el-input v-model="profile.nickname" maxlength="50" />
           </el-form-item>
-          <el-form-item label="简介">
-            <el-input v-model="profile.bio" type="textarea" :rows="6" maxlength="255" show-word-limit />
+          <el-form-item label="个人简介">
+            <el-input v-model="profile.bio" type="textarea" :rows="5" maxlength="255" show-word-limit />
           </el-form-item>
-          <el-button type="primary" :loading="saving" @click="saveProfile">保存资料</el-button>
+          <el-button type="primary" :loading="saving" style="width:100%" @click="saveProfile">
+            保存资料修改
+          </el-button>
         </el-form>
       </aside>
 
       <section class="panel activity-panel">
         <div class="panel-heading">
           <div>
-            <h2>行为记录</h2>
-            <span>{{ labels[active] }}</span>
+            <h2>主动行为明细</h2>
+            <span>{{ labels[active] }} · 共 {{ total }} 条</span>
           </div>
           <div v-if="active === 'history'" class="history-filters">
             <el-date-picker v-model="historyStart" value-format="YYYY-MM-DDTHH:mm:ss" type="datetime" placeholder="开始时间" />
             <el-date-picker v-model="historyEnd" value-format="YYYY-MM-DDTHH:mm:ss" type="datetime" placeholder="结束时间" />
-            <el-button @click="loadTab()">筛选</el-button>
+            <el-button type="primary" plain @click="loadTab(1)">筛选</el-button>
           </div>
         </div>
 
-        <el-tabs v-model="active" @tab-change="loadTab()">
+        <el-tabs v-model="active" @tab-change="loadTab(1)">
           <el-tab-pane label="观看历史" name="history" />
-          <el-tab-pane label="点赞" name="likes" />
-          <el-tab-pane label="收藏" name="favorites" />
-          <el-tab-pane label="转发" name="shares" />
-          <el-tab-pane label="评论" name="comments" />
+          <el-tab-pane label="当前点赞" name="likes" />
+          <el-tab-pane label="当前收藏" name="favorites" />
+          <el-tab-pane label="转发记录" name="shares" />
+          <el-tab-pane label="评论记录" name="comments" />
           <el-tab-pane label="全部行为" name="behaviors" />
         </el-tabs>
 
         <div v-if="rows.length && !isBehaviorTab" class="activity-list">
           <article v-for="(row, index) in rows" :key="row.id || index" class="activity-row">
-            <span class="type-pill">{{ labels[rowType(row)] || rowType(row) }}</span>
+            <span class="type-pill" :class="rowTone(row)">{{ labels[rowType(row)] || rowType(row) }}</span>
             <div class="activity-main">
               <router-link v-if="rowVideoId(row)" :to="rowVideoLink(row)">{{ rowTitle(row) }}</router-link>
               <span v-else>{{ rowTitle(row) }}</span>
               <p v-if="rowDetail(row)">{{ rowDetail(row) }}</p>
-              <small>{{ rowAuthor(row) }}</small>
+              <small>创作者：{{ rowAuthor(row) }}</small>
             </div>
             <time>{{ fmt(rowTime(row)) }}</time>
           </article>
         </div>
 
         <el-table v-else-if="rows.length" :data="rows">
-          <el-table-column label="行为" width="130">
+          <el-table-column label="动作" width="125">
             <template #default="scope">
-              <span class="type-pill">{{ labels[rowType(scope.row)] || rowType(scope.row) }}</span>
+              <span class="type-pill" :class="rowTone(scope.row)">{{ labels[rowType(scope.row)] || rowType(scope.row) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="对象" min-width="210">
+          <el-table-column label="目标作品 / 用户" min-width="210">
             <template #default="scope">
-              <router-link v-if="rowVideoId(scope.row)" :to="rowVideoLink(scope.row)">{{ rowTitle(scope.row) }}</router-link>
+              <router-link v-if="rowVideoId(scope.row)" :to="rowVideoLink(scope.row)" class="row-link">
+                {{ rowTitle(scope.row) }}
+              </router-link>
               <span v-else>{{ rowTitle(scope.row) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="作者/对象" width="140">
+          <el-table-column label="所属作者" width="135">
             <template #default="scope">{{ rowAuthor(scope.row) }}</template>
           </el-table-column>
-          <el-table-column label="内容" min-width="180" show-overflow-tooltip>
+          <el-table-column label="内容摘要" min-width="180" show-overflow-tooltip>
             <template #default="scope">{{ rowDetail(scope.row) || '—' }}</template>
           </el-table-column>
-          <el-table-column label="时间" width="165">
+          <el-table-column label="发生时间" width="165">
             <template #default="scope">{{ fmt(rowTime(scope.row)) }}</template>
           </el-table-column>
         </el-table>
@@ -198,7 +230,7 @@ onMounted(async () => {
           v-else
           icon="activity"
           title="暂无记录"
-          description="当前条件下还没有可展示的行为记录。" />
+          description="当前筛选条件下还没有可展示的行为记录。" />
 
         <el-pagination
           v-if="active !== 'likes' && active !== 'favorites' && total > size"
@@ -214,75 +246,100 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.center-page { max-width: calc(1180px + (2 * var(--page-gutter))); }
-.identity-row {
+.summary-strip {
   display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
 }
-.identity-card {
+.metric-card {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-}
-.identity-card h2 { margin: 0; font-size: 20px; font-weight: 650; }
-.identity-card p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-}
-.summary-grid div {
-  display: grid;
-  align-content: center;
-  padding: 16px 14px;
+  gap: 12px;
+  padding: 15px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-  text-align: center;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.summary-grid b {
+.metric-card:hover,
+.metric-card.selected {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  box-shadow: var(--shadow-panel);
+}
+.metric-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 11px;
+}
+.metric-card.emerald .metric-icon { background: var(--success-soft); color: #059669; }
+.metric-card.coral .metric-icon { background: var(--brand-soft); color: var(--brand-deep); }
+.metric-card.amber .metric-icon { background: var(--warning-soft); color: #d97706; }
+.metric-card.blue .metric-icon { background: var(--accent-blue-soft); color: #0284c7; }
+.metric-card.violet .metric-icon { background: var(--accent-violet-soft); color: #7c3aed; }
+.metric-card b {
   display: block;
   color: var(--text);
-  font-size: 22px;
-  font-weight: 650;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.summary-grid span { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+.metric-card span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .center-layout {
   display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
-.profile-panel,
-.activity-panel { padding: 22px; }
+
+.identity-box {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.identity-box h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.identity-box p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+
 .panel-heading {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
-.panel-heading h2 { margin: 0; font-size: 18px; font-weight: 650; }
-.panel-heading span { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+.panel-heading h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.panel-heading span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .history-filters {
   display: grid;
   grid-template-columns: 165px 165px auto;
   gap: 8px;
 }
+
 .activity-list { display: flex; flex-direction: column; }
 .activity-row {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: start;
-  padding: 15px 0;
+  padding: 14px 4px;
   border-top: 1px solid var(--line);
 }
 .type-pill {
@@ -290,41 +347,46 @@ onMounted(async () => {
   width: max-content;
   align-items: center;
   justify-content: center;
-  padding: 4px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-deep);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
 }
+.type-pill.coral { background: var(--brand-soft); color: var(--brand-deep); }
+.type-pill.emerald { background: var(--success-soft); color: #059669; }
+.type-pill.amber { background: var(--warning-soft); color: #d97706; }
+.type-pill.blue { background: var(--accent-blue-soft); color: #0284c7; }
+.type-pill.muted { background: var(--surface-subtle); color: var(--muted); }
+
 .activity-main { min-width: 0; }
 .activity-main a,
-.activity-main > span {
+.row-link {
   color: var(--text);
   font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  font-weight: 650;
 }
-.activity-main a:hover { color: var(--brand); }
+.activity-main a:hover,
+.row-link:hover { color: var(--brand-deep); }
 .activity-main p {
   margin: 5px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
   color: var(--text-secondary);
   font-size: 13px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
+  line-height: 1.55;
 }
-.activity-main small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
-time { color: var(--muted-light); font-size: 12px; white-space: nowrap; }
+.activity-main small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+time { color: var(--muted-light); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .el-pagination { margin-top: 22px; }
-@media (max-width: 1050px) {
-  .identity-row,
+
+@media (max-width: 1060px) {
+  .summary-strip { grid-template-columns: repeat(3, 1fr); }
   .center-layout { grid-template-columns: 1fr; }
-  .summary-grid { grid-template-columns: repeat(5, 1fr); }
 }
-@media (max-width: 720px) {
-  .summary-grid { grid-template-columns: repeat(2, 1fr); }
-  .panel-heading { flex-direction: column; }
+@media (max-width: 680px) {
+  .summary-strip { grid-template-columns: repeat(2, 1fr); }
   .history-filters { grid-template-columns: 1fr; width: 100%; }
   .activity-row { grid-template-columns: 1fr; gap: 6px; }
 }

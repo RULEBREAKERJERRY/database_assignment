@@ -1,24 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http, { dataOf, requestId } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
+import VideoCover from '../../components/VideoCover.vue'
 import { useAuthStore } from '../../stores/auth'
 import type { DataRow, PageResult } from '../../types'
 
 const route = useRoute()
 const auth = useAuthStore()
 
-const videoId = Number(route.params.id)
+const videoId = computed(() => Number(route.params.id))
 const video = ref<DataRow>({})
+const authorProfile = ref<DataRow>({})
+const authorStats = ref<DataRow>({})
+const relatedVideos = ref<DataRow[]>([])
 const comments = ref<DataRow[]>([])
 const commentPage = ref(1)
 const commentTotal = ref(0)
 const commentPageSize = 20
 let commentsRequest = 0
+
 const state = ref({ liked: false, favorited: false })
 const following = ref(false)
 const content = ref('')
@@ -30,8 +35,10 @@ const commentBusy = ref(false)
 const deletingCommentId = ref<number | null>(null)
 
 const value = (camel: string, snake: string) => video.value[camel] ?? video.value[snake] ?? 0
+const getRow = (row: DataRow, camel: string, snake: string) => row[camel] ?? row[snake] ?? 0
 const authorId = computed(() => Number(value('authorId', 'author_id')))
 const authorName = computed(() => String(value('authorName', 'author_name') || '未知作者'))
+const categoryId = computed(() => Number(value('categoryId', 'category_id') || 0))
 const categoryName = computed(() => String(value('categoryName', 'category_name') || '未分类'))
 const publishedAt = computed(() => {
   const raw = video.value.publishedAt || video.value.published_at
@@ -40,11 +47,20 @@ const publishedAt = computed(() => {
 const commentTime = (item: DataRow) => String(item.createdAt || item.created_at || '').replace('T', ' ').slice(0, 16)
 
 async function load() {
-  video.value = dataOf(await http.get(`/videos/${videoId}`))
-  await loadComments()
+  const id = videoId.value
+  if (!id) return
+  state.value = { liked: false, favorited: false }
+  following.value = false
+
+  video.value = dataOf(await http.get(`/videos/${id}`))
+  await Promise.all([
+    loadComments(1),
+    loadAuthorAndRelated()
+  ])
+
   if (auth.loggedIn) {
-    state.value = dataOf(await http.get(`/videos/${videoId}/interaction-state`))
-    if (authorId.value !== auth.user?.userId) {
+    state.value = dataOf(await http.get(`/videos/${id}/interaction-state`))
+    if (authorId.value && authorId.value !== auth.user?.userId) {
       following.value = dataOf<{ following: boolean }>(
         await http.get(`/follows/${authorId.value}/state`)
       ).following
@@ -52,9 +68,32 @@ async function load() {
   }
 }
 
+async function loadAuthorAndRelated() {
+  const tasks: Promise<void>[] = []
+  if (authorId.value) {
+    tasks.push(
+      http.get(`/users/${authorId.value}`).then(r => { authorProfile.value = dataOf(r) }).catch(() => {}),
+      http.get(`/users/${authorId.value}/statistics`).then(r => { authorStats.value = dataOf(r) }).catch(() => {})
+    )
+  }
+  tasks.push(
+    http.get('/videos', { params: { size: 12 } }).then(r => {
+      const all = dataOf<PageResult<DataRow>>(r).items.filter(v => Number(v.id) !== videoId.value)
+      all.sort((a, b) => {
+        const sameA = Number(getRow(a, 'categoryId', 'category_id')) === categoryId.value ? 1 : 0
+        const sameB = Number(getRow(b, 'categoryId', 'category_id')) === categoryId.value ? 1 : 0
+        if (sameA !== sameB) return sameB - sameA
+        return Number(getRow(b, 'playCount', 'play_count')) - Number(getRow(a, 'playCount', 'play_count'))
+      })
+      relatedVideos.value = all.slice(0, 6)
+    }).catch(() => {})
+  )
+  await Promise.all(tasks)
+}
+
 async function onPlay() {
   if (!auth.loggedIn) return
-  await http.post(`/videos/${videoId}/play`, null, { headers: { 'Idempotency-Key': requestId() } })
+  await http.post(`/videos/${videoId.value}/play`, null, { headers: { 'Idempotency-Key': requestId() } })
   await loadStats()
 }
 
@@ -62,8 +101,8 @@ async function toggleLike() {
   likeBusy.value = true
   try {
     const config = { headers: { 'Idempotency-Key': requestId() } }
-    if (state.value.liked) await http.delete(`/videos/${videoId}/like`, config)
-    else await http.post(`/videos/${videoId}/like`, null, config)
+    if (state.value.liked) await http.delete(`/videos/${videoId.value}/like`, config)
+    else await http.post(`/videos/${videoId.value}/like`, null, config)
     state.value.liked = !state.value.liked
     await loadStats()
   } finally {
@@ -75,8 +114,8 @@ async function toggleFavorite() {
   favoriteBusy.value = true
   try {
     const config = { headers: { 'Idempotency-Key': requestId() } }
-    if (state.value.favorited) await http.delete(`/videos/${videoId}/favorite`, config)
-    else await http.post(`/videos/${videoId}/favorite`, null, config)
+    if (state.value.favorited) await http.delete(`/videos/${videoId.value}/favorite`, config)
+    else await http.post(`/videos/${videoId.value}/favorite`, null, config)
     state.value.favorited = !state.value.favorited
     await loadStats()
   } finally {
@@ -87,7 +126,7 @@ async function toggleFavorite() {
 async function share() {
   shareBusy.value = true
   try {
-    await http.post(`/videos/${videoId}/share`, null, { headers: { 'Idempotency-Key': requestId() } })
+    await http.post(`/videos/${videoId.value}/share`, null, { headers: { 'Idempotency-Key': requestId() } })
     ElMessage.success('已加入我的转发记录')
     await loadStats()
   } finally {
@@ -102,6 +141,7 @@ async function toggleFollow() {
     if (following.value) await http.delete(`/follows/${authorId.value}`, config)
     else await http.post(`/follows/${authorId.value}`, null, config)
     following.value = !following.value
+    authorStats.value = dataOf(await http.get(`/users/${authorId.value}/statistics`))
   } finally {
     followBusy.value = false
   }
@@ -111,9 +151,9 @@ async function addComment() {
   if (!content.value.trim()) return
   commentBusy.value = true
   try {
-    await http.post(`/videos/${videoId}/comments`, { content: content.value })
+    await http.post(`/videos/${videoId.value}/comments`, { content: content.value })
     content.value = ''
-    ElMessage.success('评论成功')
+    ElMessage.success('评论发表成功')
     await loadComments(1)
     await loadStats()
   } finally {
@@ -134,7 +174,7 @@ async function deleteComment(id: number) {
 
 async function loadComments(page = commentPage.value) {
   const request = ++commentsRequest
-  const result = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId}/comments`, {
+  const result = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId.value}/comments`, {
     params: { page, size: commentPageSize }
   }))
   if (request !== commentsRequest) return
@@ -151,7 +191,7 @@ async function loadComments(page = commentPage.value) {
 }
 
 async function loadStats() {
-  Object.assign(video.value, dataOf(await http.get(`/videos/${videoId}/statistics`)))
+  Object.assign(video.value, dataOf(await http.get(`/videos/${videoId.value}/statistics`)))
 }
 
 function requireLogin() {
@@ -163,82 +203,118 @@ function requireLogin() {
 }
 
 onMounted(load)
+watch(videoId, () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  load()
+})
 </script>
 
 <template>
   <div class="page detail-page">
-    <div class="player-shell">
-      <video
-        v-if="video.filePath || video.file_path"
-        :src="video.filePath || video.file_path"
-        controls
-        @play="onPlay" />
-    </div>
-
-    <div class="detail-layout">
-      <section class="content-column">
-        <div class="video-meta">
-          <div class="title-block">
+    <div class="cinema-grid">
+      <!-- Left Column: Title + Cinema Player + Action Bar + Description + Comments -->
+      <section class="stage-column">
+        <header class="video-heading">
+          <div class="heading-top">
+            <router-link to="/" class="back-pill">发现广场</router-link>
             <span class="category-pill">{{ categoryName }}</span>
-            <h1>{{ video.title }}</h1>
-            <div class="meta-line">
-              <span><AppIcon name="eye" :size="15" />{{ value('playCount', 'play_count') }} 播放</span>
-              <span><AppIcon name="users" :size="15" />{{ value('uniqueViewerCount', 'unique_viewer_count') }} 观众</span>
-              <time v-if="publishedAt"><AppIcon name="clock" :size="15" />{{ publishedAt }}</time>
-            </div>
           </div>
+          <h1>{{ video.title || '加载中…' }}</h1>
+          <div class="telemetry-strip">
+            <span><AppIcon name="eye" :size="15" />{{ value('playCount', 'play_count') }} 次播放</span>
+            <span><AppIcon name="users" :size="15" />{{ value('uniqueViewerCount', 'unique_viewer_count') }} 去重观众</span>
+            <span><AppIcon name="comment" :size="15" />{{ value('validCommentCount', 'valid_comment_count') }} 条评论</span>
+            <time v-if="publishedAt"><AppIcon name="clock" :size="15" />{{ publishedAt }}</time>
+          </div>
+        </header>
 
-          <div class="action-row">
+        <div class="player-shell">
+          <video
+            v-if="video.filePath || video.file_path"
+            :key="videoId"
+            :src="video.filePath || video.file_path"
+            controls
+            playsinline
+            @play="onPlay" />
+        </div>
+
+        <!-- teriteri-client Triple Action Bar -->
+        <div class="action-bar-card">
+          <div class="action-buttons">
             <button
-              class="interaction-button"
+              type="button"
+              class="action-pill"
               :class="{ active: state.liked }"
               :disabled="likeBusy"
               @click="requireLogin() && toggleLike()">
-              <AppIcon :name="state.liked ? 'heart-filled' : 'heart'" :size="17" />
-              <span>{{ value('currentLikeCount', 'current_like_count') }}</span>
+              <AppIcon :name="state.liked ? 'heart-filled' : 'heart'" :size="18" />
+              <span>点赞</span>
+              <b>{{ value('currentLikeCount', 'current_like_count') }}</b>
             </button>
+
             <button
-              class="interaction-button"
+              type="button"
+              class="action-pill fav"
               :class="{ active: state.favorited }"
               :disabled="favoriteBusy"
               @click="requireLogin() && toggleFavorite()">
-              <AppIcon :name="state.favorited ? 'star-filled' : 'star'" :size="17" />
-              <span>{{ value('currentFavoriteCount', 'current_favorite_count') }}</span>
+              <AppIcon :name="state.favorited ? 'star-filled' : 'star'" :size="18" />
+              <span>收藏</span>
+              <b>{{ value('currentFavoriteCount', 'current_favorite_count') }}</b>
             </button>
+
             <button
-              class="interaction-button"
+              type="button"
+              class="action-pill share"
               :disabled="shareBusy"
               @click="requireLogin() && share()">
-              <AppIcon name="share" :size="17" />
-              <span>{{ value('shareCount', 'share_count') }}</span>
+              <AppIcon name="share" :size="18" />
+              <span>转发</span>
+              <b>{{ value('shareCount', 'share_count') }}</b>
             </button>
           </div>
+
+          <span class="audit-hint">
+            <AppIcon name="shield" :size="14" />
+            双轨状态记录 · 实时聚合核验
+          </span>
         </div>
 
-        <p class="description">{{ video.description || '作者没有填写作品简介。' }}</p>
+        <div class="description-box">
+          <p>{{ video.description || '作者暂未填写作品简介。' }}</p>
+        </div>
 
-        <section class="comments-section">
+        <!-- Comments Panel -->
+        <section class="panel comments-panel">
           <div class="section-heading">
-            <h2>评论</h2>
-            <span>{{ value('validCommentCount', 'valid_comment_count') }} 条</span>
+            <h2>评论交流</h2>
+            <span class="count-badge">{{ value('validCommentCount', 'valid_comment_count') }}</span>
           </div>
 
-          <form v-if="auth.loggedIn" class="comment-form" @submit.prevent="addComment">
-            <UserAvatar :name="auth.user?.nickname" :size="36" />
+          <form v-if="auth.loggedIn" class="comment-composer" @submit.prevent="addComment">
+            <UserAvatar :name="auth.user?.nickname" :size="38" />
             <el-input
               v-model="content"
               maxlength="1000"
-              placeholder="友善评论，温暖交流"
+              placeholder="发一条友善的评论，分享你的观察…"
               @keyup.enter="addComment" />
-            <el-button type="primary" :loading="commentBusy" native-type="submit">发表</el-button>
+            <el-button type="primary" :loading="commentBusy" native-type="submit">发布评论</el-button>
           </form>
+          <div v-else class="login-prompt">
+            <span>登录后即可参与点赞、收藏与评论互动</span>
+            <router-link :to="`/login?redirect=/videos/${videoId}`">去登录</router-link>
+          </div>
 
           <div v-if="comments.length" class="comment-list">
             <article v-for="item in comments" :key="item.id" class="comment-item">
-              <UserAvatar :name="item.authorName || item.author_name" :size="36" />
+              <router-link :to="`/users/${item.userId ?? item.user_id}`">
+                <UserAvatar :name="item.authorName || item.author_name" :size="38" />
+              </router-link>
               <div class="comment-main">
                 <div class="comment-head">
-                  <strong>{{ item.authorName || item.author_name }}</strong>
+                  <router-link :to="`/users/${item.userId ?? item.user_id}`" class="comment-author">
+                    {{ item.authorName || item.author_name }}
+                  </router-link>
                   <time>{{ commentTime(item) }}</time>
                 </div>
                 <p>{{ item.content }}</p>
@@ -246,6 +322,7 @@ onMounted(load)
               <el-button
                 v-if="auth.loggedIn && (item.userId ?? item.user_id) === auth.user?.userId"
                 text
+                size="small"
                 type="danger"
                 :loading="deletingCommentId === item.id"
                 @click="deleteComment(item.id)">
@@ -253,7 +330,7 @@ onMounted(load)
               </el-button>
             </article>
           </div>
-          <EmptyState v-else icon="comment" title="还没有评论" description="成为第一个留下想法的人。" />
+          <EmptyState v-else icon="comment" title="还没有评论" description="成为第一个留下想法的人吧。" />
 
           <el-pagination
             v-if="commentTotal > commentPageSize"
@@ -266,140 +343,294 @@ onMounted(load)
         </section>
       </section>
 
-      <aside class="author-panel">
-        <UserAvatar :name="authorName" :size="62" />
-        <div class="author-copy">
-          <router-link :to="`/users/${authorId}`">{{ authorName }}</router-link>
-          <span>作品作者</span>
+      <!-- Right Column: Creator Card + Related Videos Up-Next Rail -->
+      <aside class="side-rail">
+        <div class="panel creator-card">
+          <div class="creator-top">
+            <router-link :to="`/users/${authorId}`">
+              <UserAvatar :name="authorName" :size="52" />
+            </router-link>
+            <div class="creator-meta">
+              <router-link :to="`/users/${authorId}`" class="creator-name">{{ authorName }}</router-link>
+              <p>{{ authorProfile.bio || '用镜头记录日常片刻' }}</p>
+            </div>
+          </div>
+
+          <div class="creator-stats">
+            <div>
+              <b>{{ getRow(authorStats, 'followerCount', 'follower_count') }}</b>
+              <span>粉丝</span>
+            </div>
+            <div>
+              <b>{{ getRow(authorStats, 'receivedLikeCount', 'received_like_count') }}</b>
+              <span>获赞</span>
+            </div>
+            <div>
+              <b>{{ getRow(authorStats, 'receivedPlayCount', 'received_play_count') }}</b>
+              <span>总播放</span>
+            </div>
+          </div>
+
+          <div class="creator-actions">
+            <el-button
+              v-if="auth.loggedIn && authorId && authorId !== auth.user?.userId"
+              :type="following ? 'default' : 'primary'"
+              :loading="followBusy"
+              class="follow-btn"
+              @click="toggleFollow">
+              <AppIcon v-if="!following" name="plus" :size="14" />
+              {{ following ? '已关注' : '关注作者' }}
+            </el-button>
+            <router-link :to="`/users/${authorId}`" class="space-link">
+              个人空间
+            </router-link>
+          </div>
         </div>
-        <el-button
-          v-if="auth.loggedIn && authorId !== auth.user?.userId"
-          :type="following ? 'default' : 'primary'"
-          :loading="followBusy"
-          @click="toggleFollow">
-          {{ following ? '已关注' : '关注作者' }}
-        </el-button>
-        <router-link :to="`/?authorId=${authorId}`" class="more-link">查看 TA 的更多作品</router-link>
+
+        <div v-if="relatedVideos.length" class="panel upnext-card">
+          <div class="upnext-header">
+            <h3>接下来播放</h3>
+            <router-link :to="`/?authorId=${authorId}`">更多作品</router-link>
+          </div>
+
+          <div class="upnext-list">
+            <router-link
+              v-for="item in relatedVideos"
+              :key="item.id"
+              :to="`/videos/${item.id}`"
+              class="upnext-item">
+              <div class="upnext-thumb">
+                <VideoCover :file-path="item.filePath ?? item.file_path" />
+                <span>{{ getRow(item, 'categoryName', 'category_name') }}</span>
+              </div>
+              <div class="upnext-info">
+                <h4>{{ item.title }}</h4>
+                <small>{{ getRow(item, 'authorName', 'author_name') }}</small>
+                <div class="upnext-metrics">
+                  <span><AppIcon name="eye" :size="12" />{{ getRow(item, 'playCount', 'play_count') }}</span>
+                  <span><AppIcon name="heart" :size="12" />{{ getRow(item, 'currentLikeCount', 'current_like_count') }}</span>
+                </div>
+              </div>
+            </router-link>
+          </div>
+        </div>
       </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
-.detail-page { max-width: calc(1180px + (2 * var(--page-gutter))); }
-.player-shell {
-  overflow: hidden;
-  border-radius: 18px;
-  background: var(--player);
-  aspect-ratio: 16 / 9;
-  box-shadow: 0 18px 45px rgb(17 17 20 / 14%);
-}
-video { display: block; width: 100%; height: 100%; }
-.detail-layout {
+.detail-page { padding-top: 20px; }
+
+.cinema-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  gap: 22px;
   align-items: start;
-  margin-top: 26px;
 }
-.content-column { min-width: 0; }
-.video-meta {
+
+.stage-column { min-width: 0; }
+
+.video-heading { margin-bottom: 14px; }
+.heading-top {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
 }
-.title-block { min-width: 0; }
+.back-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.back-pill:hover {
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+}
 .category-pill {
-  display: inline-flex;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-deep);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
 }
 h1 {
-  margin: 10px 0 10px;
+  margin: 0;
   color: var(--text);
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 650;
-  letter-spacing: -.02em;
-  line-height: 1.3;
+  font-size: clamp(20px, 2.3vw, 25px);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.32;
   overflow-wrap: anywhere;
 }
-.meta-line {
+.telemetry-strip {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
+  margin-top: 9px;
   color: var(--muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.meta-line span,
-.meta-line time {
+.telemetry-strip span,
+.telemetry-strip time {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
-.action-row { display: flex; flex: none; gap: 8px; }
-.interaction-button {
-  display: inline-flex;
-  min-width: 68px;
-  height: 38px;
+
+.player-shell {
+  overflow: hidden;
+  border-radius: 16px;
+  background: #07090e;
+  aspect-ratio: 16 / 9;
+  box-shadow: 0 20px 44px -10px rgb(15 23 42 / 24%);
+}
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Action Bar */
+.action-bar-card {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 13px;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.action-pill {
+  display: inline-flex;
+  height: 40px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--surface-subtle);
   color: var(--text-secondary);
   cursor: pointer;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
-  transition: border-color .16s ease, background-color .16s ease, color .16s ease;
+  transition: transform 0.15s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
-.interaction-button:hover { border-color: var(--brand); color: var(--brand); }
-.interaction-button.active {
+.action-pill b { font-weight: 750; }
+.action-pill:hover {
+  transform: translateY(-1px);
   border-color: var(--brand);
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-deep);
 }
-.interaction-button:disabled { cursor: wait; opacity: .65; }
-.description {
-  max-width: 760px;
-  margin: 18px 0 30px;
+.action-pill.active {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 6px 14px rgb(251 86 120 / 26%);
+}
+.action-pill.fav.active {
+  border-color: #f59e0b;
+  background: #f59e0b;
+  box-shadow: 0 6px 14px rgb(245 158 11 / 26%);
+}
+.action-pill:disabled { cursor: wait; opacity: 0.65; }
+
+.audit-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-light);
+  font-size: 12px;
+}
+.audit-hint :deep(svg) { color: var(--success); }
+
+.description-box {
+  margin: 14px 0 18px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.description-box p {
+  margin: 0;
   color: var(--text-secondary);
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
-.comments-section {
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-}
+
+/* Comments */
+.comments-panel { padding: 22px; }
 .section-heading {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
-  margin-bottom: 20px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
 }
-.section-heading h2 { margin: 0; font-size: 19px; font-weight: 650; }
-.section-heading span { color: var(--muted); font-size: 13px; }
-.comment-form {
+.section-heading h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.count-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.comment-composer {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
-  margin-bottom: 26px;
+  margin-bottom: 22px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
 }
+.login-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 13px;
+}
+.login-prompt a {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
 .comment-list { display: flex; flex-direction: column; }
 .comment-item {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 18px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--line);
 }
 .comment-main { min-width: 0; flex: 1; }
@@ -408,52 +639,192 @@ h1 {
   align-items: baseline;
   gap: 10px;
 }
-.comment-head strong { color: var(--text); font-size: 13px; }
+.comment-author {
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.comment-author:hover { color: var(--brand-deep); }
 .comment-head time { color: var(--muted-light); font-size: 12px; }
 .comment-main p {
   margin: 6px 0 0;
   color: var(--text-secondary);
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
-.author-panel {
+
+/* Right Side Rail */
+.side-rail {
   position: sticky;
-  top: 94px;
+  top: 84px;
   display: grid;
-  justify-items: center;
-  gap: 14px;
-  padding: 28px 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
+  gap: 16px;
+}
+.creator-card { padding: 18px; }
+.creator-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.creator-meta { min-width: 0; flex: 1; }
+.creator-name {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.creator-name:hover { color: var(--brand-deep); }
+.creator-meta p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.creator-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0;
+  padding: 10px 8px;
+  border-radius: 11px;
+  background: var(--surface-subtle);
   text-align: center;
 }
-.author-copy { display: grid; gap: 4px; }
-.author-copy a {
+.creator-stats b {
+  display: block;
   color: var(--text);
-  font-size: 18px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
-.author-copy a:hover { color: var(--brand); }
-.author-copy span { color: var(--muted); font-size: 12px; }
-.more-link {
-  color: var(--brand);
+.creator-stats span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.creator-actions {
+  display: flex;
+  gap: 8px;
+}
+.follow-btn { flex: 1; }
+.space-link {
+  display: inline-flex;
+  height: 36px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-secondary);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
-.more-link:hover { color: var(--brand-deep); }
-.el-pagination { margin-top: 24px; }
-@media (max-width: 900px) {
-  .detail-layout { grid-template-columns: 1fr; }
-  .author-panel { position: static; grid-row: 1; }
+.space-link:hover {
+  border-color: var(--brand);
+  color: var(--brand-deep);
+}
+
+/* Up-Next Related Rail */
+.upnext-card { padding: 16px; }
+.upnext-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.upnext-header h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.upnext-header a {
+  color: var(--brand-deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.upnext-list {
+  display: grid;
+  gap: 11px;
+}
+.upnext-item {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 5px;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
+}
+.upnext-item:hover { background: var(--surface-subtle); }
+.upnext-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--player);
+}
+.upnext-thumb span {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgb(11 14 20 / 74%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+.upnext-info { min-width: 0; }
+.upnext-info h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.upnext-item:hover .upnext-info h4 { color: var(--brand-deep); }
+.upnext-info small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.upnext-metrics {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  color: var(--muted-light);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.upnext-metrics span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.el-pagination { margin-top: 22px; }
+
+@media (max-width: 1040px) {
+  .cinema-grid { grid-template-columns: 1fr; }
+  .side-rail { position: static; }
 }
 @media (max-width: 640px) {
-  .video-meta { flex-direction: column; }
-  .action-row { width: 100%; }
-  .interaction-button { flex: 1; min-width: 0; }
-  .comment-form { grid-template-columns: auto 1fr; }
-  .comment-form .el-button { grid-column: 2; justify-self: end; }
-  .player-shell { border-radius: 12px; }
+  .action-buttons { width: 100%; }
+  .action-pill { flex: 1; justify-content: center; padding: 0 10px; }
+  .comment-composer { grid-template-columns: auto 1fr; }
+  .comment-composer .el-button { grid-column: 2; justify-self: end; }
 }
 </style>

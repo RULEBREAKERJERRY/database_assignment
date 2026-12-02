@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http, { dataOf, requestId } from '../../api/http'
+import AppIcon, { type IconName } from '../../components/AppIcon.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
 import VideoCard from '../../components/VideoCard.vue'
@@ -24,11 +25,20 @@ const followBusy = ref(false)
 const userId = computed(() => Number(route.params.id))
 const isSelf = computed(() => auth.user?.userId === userId.value)
 const value = (row: DataRow, camel: string, snake: string) => row[camel] ?? row[snake] ?? 0
-const fmt = (t?: string) => (t ? String(t).replace('T', ' ').slice(0, 19) : '')
+const fmt = (t?: string) => (t ? String(t).replace('T', ' ').slice(0, 16) : '')
 const profileName = computed(() => String(profile.value.nickname || '?'))
-const profileBio = computed(() => profile.value.bio || '这个人还没有填写简介。')
+const profileBio = computed(() => profile.value.bio || '这位创作者还没有填写个人简介。')
 
-/** 关系列表只在切到对应页签时拉取，避免每次进主页都多两次查询。 */
+const statCards = computed<{ key: string; label: string; count: number; icon: IconName; tone: string; tab?: 'followers' | 'following' }[]>(() => [
+  { key: 'followers', label: '粉丝数', count: Number(value(stats.value, 'followerCount', 'follower_count')), icon: 'users', tone: 'coral', tab: 'followers' },
+  { key: 'following', label: '关注中', count: Number(value(stats.value, 'followingCount', 'following_count')), icon: 'user', tone: 'blue', tab: 'following' },
+  { key: 'likes', label: '作品获赞', count: Number(value(stats.value, 'receivedLikeCount', 'received_like_count')), icon: 'heart', tone: 'rose' },
+  { key: 'plays', label: '作品总播放', count: Number(value(stats.value, 'receivedPlayCount', 'received_play_count')), icon: 'eye', tone: 'emerald' },
+  { key: 'favorites', label: '作品被藏', count: Number(value(stats.value, 'receivedFavoriteCount', 'received_favorite_count')), icon: 'star', tone: 'amber' },
+  { key: 'shares', label: '作品被转', count: Number(value(stats.value, 'receivedShareCount', 'received_share_count')), icon: 'share', tone: 'violet' },
+  { key: 'comments', label: '收到评论', count: Number(value(stats.value, 'receivedCommentCount', 'received_comment_count')), icon: 'comment', tone: 'cyan' }
+])
+
 const loaded = { following: false, followers: false }
 
 async function loadRelations(which: 'following' | 'followers') {
@@ -41,6 +51,12 @@ async function loadRelations(which: 'following' | 'followers') {
 
 function onTabChange(name: string | number) {
   if (name === 'following' || name === 'followers') loadRelations(name)
+}
+
+function jumpTab(tab?: 'followers' | 'following') {
+  if (!tab) return
+  activeTab.value = tab
+  loadRelations(tab)
 }
 
 async function load() {
@@ -90,174 +106,309 @@ watch(() => route.params.id, load)
 
 <template>
   <div class="page profile-page">
-    <section class="profile-hero">
-      <UserAvatar :name="profileName" :size="92" />
-      <div class="hero-main">
-        <div class="name-row">
-          <h1>{{ profile.nickname }}</h1>
-          <span>@{{ profile.username }}</span>
-        </div>
-        <p>{{ profileBio }}</p>
+    <!-- teriteri-client Creator Space Header -->
+    <section class="space-banner-card">
+      <div class="banner-cover" aria-hidden="true">
+        <div class="banner-glow one" />
+        <div class="banner-glow two" />
       </div>
-      <el-button
-        v-if="auth.loggedIn && !isSelf"
-        :type="isFollowing ? 'default' : 'primary'"
-        :loading="followBusy"
-        @click="toggleFollow">
-        {{ isFollowing ? '已关注' : '关注' }}
-      </el-button>
+
+      <div class="space-body">
+        <div class="avatar-ring">
+          <UserAvatar :name="profileName" :size="84" />
+        </div>
+
+        <div class="hero-main">
+          <div class="name-row">
+            <h1>{{ profile.nickname }}</h1>
+            <span class="handle-chip">@{{ profile.username }}</span>
+            <span v-if="profile.role === 'ADMIN'" class="admin-chip">平台管理员</span>
+          </div>
+          <p>{{ profileBio }}</p>
+        </div>
+
+        <div class="hero-actions">
+          <el-button
+            v-if="auth.loggedIn && !isSelf"
+            :type="isFollowing ? 'default' : 'primary'"
+            :loading="followBusy"
+            @click="toggleFollow">
+            <AppIcon v-if="!isFollowing" name="plus" :size="15" />
+            {{ isFollowing ? '已关注' : '关注 TA' }}
+          </el-button>
+          <router-link v-else-if="isSelf" to="/center">
+            <el-button>编辑资料</el-button>
+          </router-link>
+        </div>
+      </div>
     </section>
 
+    <!-- art-design-pro KPI Cards -->
     <div class="stats-grid" aria-label="用户统计">
-      <button class="stat-card clickable" @click="activeTab = 'followers'; loadRelations('followers')">
-        <b>{{ value(stats, 'followerCount', 'follower_count') }}</b><span>粉丝</span>
-      </button>
-      <button class="stat-card clickable" @click="activeTab = 'following'; loadRelations('following')">
-        <b>{{ value(stats, 'followingCount', 'following_count') }}</b><span>关注</span>
-      </button>
-      <div class="stat-card"><b>{{ value(stats, 'receivedLikeCount', 'received_like_count') }}</b><span>获赞</span></div>
-      <div class="stat-card"><b>{{ value(stats, 'receivedPlayCount', 'received_play_count') }}</b><span>播放</span></div>
-      <div class="stat-card"><b>{{ value(stats, 'receivedFavoriteCount', 'received_favorite_count') }}</b><span>收藏</span></div>
-      <div class="stat-card"><b>{{ value(stats, 'receivedShareCount', 'received_share_count') }}</b><span>转发</span></div>
-      <div class="stat-card"><b>{{ value(stats, 'receivedCommentCount', 'received_comment_count') }}</b><span>评论</span></div>
+      <component
+        :is="item.tab ? 'button' : 'div'"
+        v-for="item in statCards"
+        :key="item.key"
+        :type="item.tab ? 'button' : undefined"
+        class="kpi-card"
+        :class="[item.tone, { clickable: Boolean(item.tab) }]"
+        @click="jumpTab(item.tab)">
+        <span class="kpi-badge"><AppIcon :name="item.icon" :size="16" /></span>
+        <div class="kpi-text">
+          <b>{{ item.count }}</b>
+          <span>{{ item.label }}</span>
+        </div>
+      </component>
     </div>
 
-    <el-tabs v-model="activeTab" class="profile-tabs" @tab-change="onTabChange">
-      <el-tab-pane label="公开作品" name="works">
-        <div v-if="videos.length" class="video-grid">
-          <VideoCard v-for="video in videos" :key="video.id" :video="video" :show-author="false" />
-        </div>
-        <EmptyState v-else icon="video" title="暂无公开作品" description="这个作者还没有发布作品。" />
-      </el-tab-pane>
+    <!-- Content Tabs -->
+    <section class="panel space-tabs-panel">
+      <el-tabs v-model="activeTab" class="profile-tabs" @tab-change="onTabChange">
+        <el-tab-pane :label="`公开作品 (${videos.length})`" name="works">
+          <div v-if="videos.length" class="video-grid">
+            <VideoCard v-for="video in videos" :key="video.id" :video="video" :show-author="false" />
+          </div>
+          <EmptyState v-else icon="video" title="暂无公开作品" description="这位创作者还没有公开发布的视频。" />
+        </el-tab-pane>
 
-      <el-tab-pane :label="`关注 ${value(stats, 'followingCount', 'following_count')}`" name="following">
-        <div v-if="followingList.length" class="user-list">
-          <router-link v-for="user in followingList" :key="user.id" :to="`/users/${user.id}`" class="user-row">
-            <UserAvatar :name="user.nickname" :size="46" />
-            <div class="user-info">
-              <strong>{{ user.nickname }}</strong>
-              <span>@{{ user.username }}</span>
-              <p>{{ user.bio || '这个人还没有填写简介。' }}</p>
-            </div>
-            <time>{{ fmt(user.followedAt || user.followed_at) }}</time>
-          </router-link>
-        </div>
-        <EmptyState v-else icon="users" title="还没有关注任何人" />
-      </el-tab-pane>
+        <el-tab-pane :label="`关注 (${value(stats, 'followingCount', 'following_count')})`" name="following">
+          <div v-if="followingList.length" class="user-list">
+            <router-link v-for="user in followingList" :key="user.id" :to="`/users/${user.id}`" class="user-row">
+              <UserAvatar :name="user.nickname" :size="46" />
+              <div class="user-info">
+                <div class="user-title">
+                  <strong>{{ user.nickname }}</strong>
+                  <span>@{{ user.username }}</span>
+                </div>
+                <p>{{ user.bio || '这个人还没有填写简介。' }}</p>
+              </div>
+              <time>关注于 {{ fmt(user.followedAt || user.followed_at) }}</time>
+            </router-link>
+          </div>
+          <EmptyState v-else icon="users" title="还没有关注任何人" />
+        </el-tab-pane>
 
-      <el-tab-pane :label="`粉丝 ${value(stats, 'followerCount', 'follower_count')}`" name="followers">
-        <div v-if="followerList.length" class="user-list">
-          <router-link v-for="user in followerList" :key="user.id" :to="`/users/${user.id}`" class="user-row">
-            <UserAvatar :name="user.nickname" :size="46" />
-            <div class="user-info">
-              <strong>{{ user.nickname }}</strong>
-              <span>@{{ user.username }}</span>
-              <p>{{ user.bio || '这个人还没有填写简介。' }}</p>
-            </div>
-            <time>{{ fmt(user.followedAt || user.followed_at) }}</time>
-          </router-link>
-        </div>
-        <EmptyState v-else icon="users" title="还没有粉丝" />
-      </el-tab-pane>
-    </el-tabs>
+        <el-tab-pane :label="`粉丝 (${value(stats, 'followerCount', 'follower_count')})`" name="followers">
+          <div v-if="followerList.length" class="user-list">
+            <router-link v-for="user in followerList" :key="user.id" :to="`/users/${user.id}`" class="user-row">
+              <UserAvatar :name="user.nickname" :size="46" />
+              <div class="user-info">
+                <div class="user-title">
+                  <strong>{{ user.nickname }}</strong>
+                  <span>@{{ user.username }}</span>
+                </div>
+                <p>{{ user.bio || '这个人还没有填写简介。' }}</p>
+              </div>
+              <time>关注于 {{ fmt(user.followedAt || user.followed_at) }}</time>
+            </router-link>
+          </div>
+          <EmptyState v-else icon="users" title="还没有粉丝" />
+        </el-tab-pane>
+      </el-tabs>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.profile-hero {
+.space-banner-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.banner-cover {
+  position: relative;
+  height: 132px;
+  overflow: hidden;
+  background: linear-gradient(125deg, #0f172a 0%, #1e293b 48%, #3b1932 100%);
+}
+.banner-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(42px);
+}
+.banner-glow.one {
+  top: -50px;
+  right: 12%;
+  width: 240px;
+  height: 180px;
+  background: rgb(251 86 120 / 42%);
+}
+.banner-glow.two {
+  bottom: -60px;
+  left: 16%;
+  width: 220px;
+  height: 160px;
+  background: rgb(0 174 236 / 32%);
+}
+
+.space-body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 22px;
+  gap: 20px;
   align-items: center;
-  padding: 30px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
+  padding: 0 28px 24px;
 }
-.hero-main { min-width: 0; }
+.avatar-ring {
+  margin-top: -34px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 8px 20px rgb(15 23 42 / 12%);
+}
+
+.hero-main {
+  min-width: 0;
+  padding-top: 14px;
+}
 .name-row {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
 }
 h1 {
   margin: 0;
   color: var(--text);
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 650;
-  letter-spacing: -.025em;
+  font-size: clamp(22px, 2.5vw, 28px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
 }
-.name-row span { color: var(--muted); font-size: 14px; }
+.handle-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.admin-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 12px;
+  font-weight: 650;
+}
 .hero-main p {
   max-width: 680px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--text-secondary);
-  line-height: 1.7;
+  font-size: 13.5px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.hero-actions { padding-top: 14px; }
+
+/* KPI Strip */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
-  margin: 18px 0 30px;
+  gap: 12px;
+  margin: 16px 0 20px;
 }
-.stat-card {
-  display: block;
+.kpi-card {
+  display: flex;
   min-width: 0;
-  padding: 17px 12px;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 13px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-  color: inherit;
-  text-align: center;
+  box-shadow: var(--shadow-xs);
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
-button.stat-card { cursor: pointer; font: inherit; }
-.stat-card.clickable:hover { border-color: var(--brand); }
-.stat-card b {
+button.kpi-card { cursor: pointer; }
+.kpi-card.clickable:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  box-shadow: var(--shadow-panel);
+}
+.kpi-badge {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+}
+.kpi-card.coral .kpi-badge,
+.kpi-card.rose .kpi-badge { background: var(--brand-soft); color: var(--brand-deep); }
+.kpi-card.blue .kpi-badge,
+.kpi-card.cyan .kpi-badge { background: var(--accent-blue-soft); color: #0284c7; }
+.kpi-card.emerald .kpi-badge { background: var(--success-soft); color: #059669; }
+.kpi-card.amber .kpi-badge { background: var(--warning-soft); color: #d97706; }
+.kpi-card.violet .kpi-badge { background: var(--accent-violet-soft); color: #7c3aed; }
+
+.kpi-text { min-width: 0; }
+.kpi-text b {
   display: block;
   color: var(--text);
-  font-size: 21px;
-  font-weight: 650;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
-.stat-card span {
+.kpi-text span {
   display: block;
-  margin-top: 5px;
+  margin-top: 3px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11.5px;
+  white-space: nowrap;
 }
-.user-list { display: grid; gap: 10px; }
+
+.space-tabs-panel { padding: 18px 22px 26px; }
+.profile-tabs :deep(.el-tabs__content) { padding-top: 10px; }
+
+.user-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  gap: 12px;
+}
 .user-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 13px;
+  gap: 12px;
   align-items: center;
-  padding: 15px 17px;
+  padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  background: var(--surface);
-  transition: border-color .16s ease, transform .16s ease;
+  background: var(--surface-hover);
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
-.user-row:hover { transform: translateY(-1px); border-color: var(--brand); }
-.user-info { min-width: 0; display: grid; gap: 2px; }
-.user-info strong { color: var(--text); font-size: 14px; }
-.user-info > span { color: var(--muted); font-size: 12px; }
+.user-row:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  background: var(--surface);
+}
+.user-info { min-width: 0; }
+.user-title {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.user-title strong { color: var(--text); font-size: 14px; font-weight: 650; }
+.user-title span { color: var(--muted); font-size: 12px; }
 .user-info p {
   overflow: hidden;
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-time { color: var(--muted-light); font-size: 12px; white-space: nowrap; }
-@media (max-width: 900px) {
+time { color: var(--muted-light); font-size: 11.5px; white-space: nowrap; }
+
+@media (max-width: 1180px) {
   .stats-grid { grid-template-columns: repeat(4, 1fr); }
 }
-@media (max-width: 640px) {
-  .profile-hero { grid-template-columns: auto 1fr; padding: 22px; }
-  .profile-hero .el-button { grid-column: 1 / -1; }
+@media (max-width: 680px) {
+  .space-body { grid-template-columns: auto 1fr; padding: 0 18px 20px; }
+  .hero-actions { grid-column: 1 / -1; padding-top: 0; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .user-row { grid-template-columns: auto 1fr; }
   .user-row time { grid-column: 2; }
