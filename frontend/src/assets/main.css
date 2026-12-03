@@ -13,6 +13,28 @@
   --surface-hover: #f8fafc;
   --surface-raised: #ffffff;
   --player: #0b0e14;
+  --topbar-bg: rgb(255 255 255 / 84%);
+  --topbar-border: rgb(230 234 242 / 85%);
+  --placeholder-bg: #dce2ec;
+  --accent-blue-text: #0284c7;
+  --accent-violet-text: #7c3aed;
+  --success-text: #059669;
+  --warning-text: #d97706;
+  --danger-text: #e11d48;
+  --rank-gold-bg: #fee2e2;
+  --rank-silver-bg: #ffedd5;
+  --rank-silver-text: #ea580c;
+  --rank-bronze-bg: #fef3c7;
+  --chart-grid: #e8ecf4;
+  --chart-play: #fb5678;
+  --chart-like: #00aeec;
+  --brand-mark-bg: linear-gradient(135deg, #fb5678 0%, #ff758f 55%, #ff8fa3 100%);
+  --brand-mark-shadow: 0 6px 14px rgb(251 86 120 / 28%);
+  --cta-bg: linear-gradient(135deg, #fb5678 0%, #f43f5e 100%);
+  --cta-shadow: 0 6px 16px rgb(244 63 94 / 24%);
+  --cta-hover-shadow: 0 8px 20px rgb(244 63 94 / 32%);
+  --brand-border: #fecdd3;
+  --success-border: #bbf7d0;
 
   --text: #0f172a;
   --text-secondary: #334155;
@@ -143,9 +165,9 @@ img, video { max-width: 100%; }
   flex: none;
   place-items: center;
   border-radius: 11px;
-  background: linear-gradient(135deg, #fb5678 0%, #ff758f 55%, #ff8fa3 100%);
+  background: var(--brand-mark-bg);
   color: #fff;
-  box-shadow: 0 6px 14px rgb(251 86 120 / 28%);
+  box-shadow: var(--brand-mark-shadow);
 }
 .brand-copy {
   display: grid;
@@ -255,7 +277,7 @@ img, video { max-width: 100%; }
 }
 .sidebar-user:hover,
 .sidebar-login-card:hover {
-  background: #eaeff7;
+  background: var(--surface-subtle);
 }
 .sidebar-user-meta {
   min-width: 0;
@@ -301,8 +323,8 @@ img, video { max-width: 100%; }
   justify-content: space-between;
   gap: 16px;
   padding: 0 var(--page-gutter);
-  border-bottom: 1px solid rgb(230 234 242 / 85%);
-  background: rgb(255 255 255 / 84%);
+  border-bottom: 1px solid var(--topbar-border);
+  background: var(--topbar-bg);
   backdrop-filter: saturate(180%) blur(16px);
 }
 
@@ -333,6 +355,42 @@ img, video { max-width: 100%; }
 }
 .icon-btn:hover {
   border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+}
+
+.theme-control {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.theme-control > .theme-panel {
+  position: absolute;
+  z-index: 40;
+  inset-block-start: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  width: max-content;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.theme-panel .theme-option {
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+}
+
+.theme-panel .theme-option:hover,
+.theme-panel .theme-option[aria-pressed='true'] {
+  border-color: var(--line-strong);
   background: var(--brand-soft);
   color: var(--brand-deep);
 }
@@ -372,7 +430,7 @@ img, video { max-width: 100%; }
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: #dce2ec;
+  background: var(--placeholder-bg);
   color: var(--text-secondary);
   cursor: pointer;
   font-size: 13px;
@@ -409,17 +467,17 @@ img, video { max-width: 100%; }
   gap: 6px;
   padding: 0 16px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #fb5678 0%, #f43f5e 100%);
+  background: var(--cta-bg);
   color: #fff;
   font-size: 13px;
   font-weight: 650;
-  box-shadow: 0 6px 16px rgb(244 63 94 / 24%);
+  box-shadow: var(--cta-shadow);
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
   white-space: nowrap;
 }
 .upload-cta:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgb(244 63 94 / 32%);
+  box-shadow: var(--cta-hover-shadow);
   filter: brightness(1.03);
 }
 .topbar-user-pill {
@@ -532,10 +590,10 @@ img, video { max-width: 100%; }
   box-shadow: 0 0 0 1.5px var(--brand) inset, 0 0 0 3px rgb(251 86 120 / 10%);
 }
 .el-table {
-  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-bg-color: var(--surface-hover);
   --el-table-header-text-color: var(--muted);
   --el-table-border-color: var(--line);
-  --el-table-row-hover-bg-color: #f8fafc;
+  --el-table-row-hover-bg-color: var(--surface-hover);
   color: var(--text-secondary);
   font-size: 13px;
 }

@@ -128,7 +128,7 @@ watch(
   font-size: 11.5px;
   font-weight: 700;
 }
-.state-chip.pub { background: var(--success-soft); color: #059669; }
+.state-chip.pub { background: var(--success-soft); color: var(--success-text); }
 .state-chip.del { background: var(--brand-soft); color: var(--brand-deep); }
 .video-summary-card h3 {
   margin: 0;
@@ -175,11 +175,11 @@ watch(
   border: 2px solid #fff;
   border-radius: 50%;
   background: var(--success);
-  box-shadow: 0 0 0 2px #bbf7d0;
+  box-shadow: 0 0 0 2px var(--success-border);
 }
 .timeline-node.danger .node-dot {
   background: var(--brand);
-  box-shadow: 0 0 0 2px #fecdd3;
+  box-shadow: 0 0 0 2px var(--brand-border);
 }
 
 .node-card {
@@ -209,7 +209,7 @@ watch(
   font-size: 12px;
   font-weight: 700;
 }
-.state-flow .old { color: #059669; }
+.state-flow .old { color: var(--success-text); }
 .state-flow .new { color: var(--brand-deep); }
 .node-card small {
   display: block;

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http, { dataOf } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
+import ThemeSelect from '../../components/ThemeSelect.vue'
 import { useAuthStore } from '../../stores/auth'
 import samplePoster from '../../assets/sample-video-poster.webp'
 
@@ -50,9 +51,12 @@ async function submit() {
         <span class="brand-mark"><AppIcon name="play" :size="15" /></span>
         <strong>光流 LightStream</strong>
       </router-link>
-      <router-link to="/" class="guest-link">
-        先逛逛发现广场 <AppIcon name="arrow-right" :size="15" />
-      </router-link>
+      <div class="auth-topbar-actions">
+        <ThemeSelect />
+        <router-link to="/" class="guest-link">
+          先逛逛发现广场 <AppIcon name="arrow-right" :size="15" />
+        </router-link>
+      </div>
     </header>
 
     <div class="auth-shell">
@@ -140,6 +144,14 @@ async function submit() {
   justify-content: space-between;
   margin-bottom: 18px;
 }
+.auth-topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .auth-topbar .brand strong {
   font-size: 16px;
   font-weight: 750;

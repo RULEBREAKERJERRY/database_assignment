@@ -52,7 +52,7 @@ const activeItem = computed(() =>
   <div class="donut-layout" @mouseleave="hoveredIdx = null">
     <div class="donut-ring-box">
       <svg viewBox="0 0 168 168" role="img" aria-label="各分类播放占比环形图">
-        <circle cx="84" cy="84" :r="R" fill="none" stroke="#eef2f7" stroke-width="20" />
+        <circle cx="84" cy="84" :r="R" fill="none" stroke="var(--surface-subtle)" stroke-width="20" />
         <g transform="rotate(-90 84 84)">
           <circle
             v-for="seg in normalized"

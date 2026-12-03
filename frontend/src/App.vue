@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import ThemeSelect from './components/ThemeSelect.vue'
 import AppIcon, { type IconName } from './components/AppIcon.vue'
 import UserAvatar from './components/UserAvatar.vue'
 
@@ -196,6 +197,7 @@ function logout() {
         </form>
 
         <div class="topbar-right">
+          <ThemeSelect />
           <template v-if="auth.loggedIn">
             <router-link to="/upload" class="upload-cta">
               <AppIcon name="upload" :size="15" />

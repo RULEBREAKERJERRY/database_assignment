@@ -457,9 +457,9 @@ onMounted(() => {
   border-radius: 12px;
 }
 .kpi-box.coral .kpi-icon { background: var(--brand-soft); color: var(--brand-deep); }
-.kpi-box.blue .kpi-icon { background: var(--accent-blue-soft); color: #0284c7; }
-.kpi-box.emerald .kpi-icon { background: var(--success-soft); color: #059669; }
-.kpi-box.violet .kpi-icon { background: var(--accent-violet-soft); color: #7c3aed; }
+.kpi-box.blue .kpi-icon { background: var(--accent-blue-soft); color: var(--accent-blue-text); }
+.kpi-box.emerald .kpi-icon { background: var(--success-soft); color: var(--success-text); }
+.kpi-box.violet .kpi-icon { background: var(--accent-violet-soft); color: var(--accent-violet-text); }
 .kpi-meta span { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
 .kpi-meta b {
   display: block;
@@ -612,7 +612,7 @@ onMounted(() => {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-blue-soft);
-  color: #0284c7;
+  color: var(--accent-blue-text);
   font-size: 11px;
   font-weight: 650;
 }
@@ -748,7 +748,7 @@ onMounted(() => {
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--success-soft);
-  color: #059669;
+  color: var(--success-text);
   font-size: 11px;
   font-weight: 650;
 }

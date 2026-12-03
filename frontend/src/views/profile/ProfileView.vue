@@ -341,10 +341,10 @@ button.kpi-card { cursor: pointer; }
 .kpi-card.coral .kpi-badge,
 .kpi-card.rose .kpi-badge { background: var(--brand-soft); color: var(--brand-deep); }
 .kpi-card.blue .kpi-badge,
-.kpi-card.cyan .kpi-badge { background: var(--accent-blue-soft); color: #0284c7; }
-.kpi-card.emerald .kpi-badge { background: var(--success-soft); color: #059669; }
-.kpi-card.amber .kpi-badge { background: var(--warning-soft); color: #d97706; }
-.kpi-card.violet .kpi-badge { background: var(--accent-violet-soft); color: #7c3aed; }
+.kpi-card.cyan .kpi-badge { background: var(--accent-blue-soft); color: var(--accent-blue-text); }
+.kpi-card.emerald .kpi-badge { background: var(--success-soft); color: var(--success-text); }
+.kpi-card.amber .kpi-badge { background: var(--warning-soft); color: var(--warning-text); }
+.kpi-card.violet .kpi-badge { background: var(--accent-violet-soft); color: var(--accent-violet-text); }
 
 .kpi-text { min-width: 0; }
 .kpi-text b {

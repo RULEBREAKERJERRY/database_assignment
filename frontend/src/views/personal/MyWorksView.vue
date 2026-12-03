@@ -279,9 +279,9 @@ onMounted(async () => {
   border-radius: 12px;
 }
 .kpi-tile.coral .tile-icon { background: var(--brand-soft); color: var(--brand-deep); }
-.kpi-tile.emerald .tile-icon { background: var(--success-soft); color: #059669; }
-.kpi-tile.amber .tile-icon { background: var(--warning-soft); color: #d97706; }
-.kpi-tile.blue .tile-icon { background: var(--accent-blue-soft); color: #0284c7; }
+.kpi-tile.emerald .tile-icon { background: var(--success-soft); color: var(--success-text); }
+.kpi-tile.amber .tile-icon { background: var(--warning-soft); color: var(--warning-text); }
+.kpi-tile.blue .tile-icon { background: var(--accent-blue-soft); color: var(--accent-blue-text); }
 .kpi-tile b {
   display: block;
   color: var(--text);
@@ -413,7 +413,7 @@ onMounted(async () => {
   font-size: 12px;
   font-weight: 650;
 }
-.status-pill.published { background: var(--success-soft); color: #059669; }
+.status-pill.published { background: var(--success-soft); color: var(--success-text); }
 .status-pill.deleted { background: var(--surface-subtle); color: var(--muted); }
 
 .works-grid {

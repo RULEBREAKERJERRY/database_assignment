@@ -96,8 +96,8 @@ const activePoint = computed(() =>
       <svg :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="每日播放量与观看人数趋势图">
         <defs>
           <linearGradient id="playAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fb5678" stop-opacity="0.28" />
-            <stop offset="100%" stop-color="#fb5678" stop-opacity="0.01" />
+            <stop offset="0%" stop-color="var(--chart-play)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--chart-play)" stop-opacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -108,7 +108,7 @@ const activePoint = computed(() =>
             :x2="W - pad.right"
             :y1="tick.y"
             :y2="tick.y"
-            stroke="#e8ecf4"
+            stroke="var(--chart-grid)"
             stroke-dasharray="4 4" />
           <text
             :x="pad.left - 8"
@@ -125,14 +125,14 @@ const activePoint = computed(() =>
           v-if="playLine"
           :d="playLine"
           fill="none"
-          stroke="#fb5678"
+          stroke="var(--chart-play)"
           stroke-width="2.8"
           stroke-linecap="round" />
         <path
           v-if="viewerLine"
           :d="viewerLine"
           fill="none"
-          stroke="#00aeec"
+          stroke="var(--chart-like)"
           stroke-width="2.3"
           stroke-dasharray="5 3"
           stroke-linecap="round" />
@@ -156,7 +156,7 @@ const activePoint = computed(() =>
           :x2="activePoint.x"
           :y1="pad.top"
           :y2="pad.top + plotH"
-          stroke="#cbd5e1"
+          stroke="var(--line-strong)"
           stroke-width="1.2"
           stroke-dasharray="3 3" />
 
@@ -166,15 +166,15 @@ const activePoint = computed(() =>
             :cx="pt.x"
             :cy="pt.yPlay"
             :r="hoverIndex === pt.index ? 5.5 : 3.2"
-            fill="#fff"
-            stroke="#fb5678"
+            fill="var(--surface)"
+            stroke="var(--chart-play)"
             stroke-width="2.4" />
           <circle
             :cx="pt.x"
             :cy="pt.yViewer"
             :r="hoverIndex === pt.index ? 5 : 2.8"
-            fill="#fff"
-            stroke="#00aeec"
+            fill="var(--surface)"
+            stroke="var(--chart-like)"
             stroke-width="2.2" />
         </g>
 
@@ -225,8 +225,8 @@ const activePoint = computed(() =>
   height: 8px;
   border-radius: 50%;
 }
-.dot.coral { background: #fb5678; }
-.dot.cyan { background: #00aeec; }
+.dot.coral { background: var(--chart-play); }
+.dot.cyan { background: var(--chart-like); }
 
 .svg-stage {
   position: relative;
@@ -239,7 +239,7 @@ svg {
   overflow: visible;
 }
 .axis-text {
-  fill: #94a3b8;
+  fill: var(--muted-light);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -251,7 +251,7 @@ svg {
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgb(255 255 255 / 95%);
+  background: var(--surface-raised);
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-card);
   font-size: 12px;

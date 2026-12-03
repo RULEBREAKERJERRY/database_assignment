@@ -1,0 +1,82 @@
+html[data-theme='dark'] {
+  --app-bg: #10131b;
+  --surface: #191e29;
+  --surface-subtle: #212735;
+  --surface-hover: #282f3e;
+  --surface-raised: #222938;
+  --text: #dfe4ec;
+  --text-secondary: #bac3d1;
+  --muted: #a6b2c7;
+  --muted-light: #8998af;
+  --line: #333d50;
+  --line-strong: #4a5870;
+  --topbar-bg: rgb(25 30 41 / 88%);
+  --topbar-border: var(--line);
+  --placeholder-bg: #2a3446;
+
+  --brand: #d78da0;
+  --brand-deep: #e1a3b3;
+  --brand-soft: #3b2330;
+  --accent-blue-soft: #173241;
+  --accent-blue-text: #7dd3fc;
+  --accent-violet-soft: #302646;
+  --accent-violet-text: #c4b5fd;
+  --success: #81c5ab;
+  --success-soft: #18382f;
+  --success-text: #6ee7b7;
+  --warning: #d6b176;
+  --warning-soft: #3b2e1a;
+  --warning-text: #fcd34d;
+  --danger: #d78795;
+  --danger-soft: #3d222e;
+  --danger-text: #fda4af;
+  --rank-gold-bg: #3c242d;
+  --rank-silver-bg: #3e2b23;
+  --rank-silver-text: #fdba74;
+  --rank-bronze-bg: #3b2e1a;
+  --chart-grid: var(--line);
+  --chart-play: #d78da0;
+  --chart-like: #82acc8;
+  --brand-mark-bg: #7c465a;
+  --brand-mark-shadow: none;
+  --cta-bg: #814459;
+  --cta-shadow: none;
+  --cta-hover-shadow: 0 0 0 1px #a46a7c;
+  --brand-border: #65404e;
+  --success-border: #345a4c;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 24%);
+  --shadow-panel: 0 2px 12px rgb(0 0 0 / 20%);
+  --shadow-card: 0 14px 32px -6px rgb(0 0 0 / 44%);
+
+  --el-color-primary: var(--brand);
+  --el-color-primary-light-3: #c1637c;
+  --el-color-primary-light-5: #985168;
+  --el-color-primary-light-7: #6b3850;
+  --el-color-primary-light-8: #512c40;
+  --el-color-primary-light-9: var(--brand-soft);
+  --el-color-primary-dark-2: var(--brand-deep);
+  --el-color-success: var(--success);
+  --el-color-warning: var(--warning);
+  --el-color-danger: var(--danger);
+  --el-text-color-primary: var(--text);
+  --el-text-color-regular: var(--text-secondary);
+  --el-text-color-secondary: var(--muted);
+  --el-text-color-placeholder: var(--muted-light);
+  --el-border-color: var(--line);
+  --el-border-color-light: var(--line);
+  --el-border-color-lighter: var(--line);
+  --el-border-color-extra-light: var(--line);
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--app-bg);
+  --el-bg-color-overlay: var(--surface-raised);
+  --el-fill-color-light: var(--surface-subtle);
+}
+
+html[data-theme='dark'] .el-button--primary:not(.is-plain) {
+  --el-button-text-color: #281019;
+  --el-button-hover-text-color: #281019;
+  --el-button-active-text-color: #281019;
+  --el-button-active-bg-color: #c37e92;
+  --el-button-active-border-color: #c37e92;
+}

@@ -390,7 +390,7 @@ onMounted(() => {
   font-size: 11.5px;
   font-weight: 700;
 }
-.transition-pill em { font-style: normal; color: #059669; }
+.transition-pill em { font-style: normal; color: var(--success-text); }
 .transition-pill strong { color: var(--brand-deep); }
 
 .filter-panel {
@@ -473,10 +473,10 @@ label :deep(.el-date-editor) { width: 100%; }
   font-weight: 650;
   white-space: nowrap;
 }
-.behavior-tag.emerald { background: var(--success-soft); color: #059669; }
+.behavior-tag.emerald { background: var(--success-soft); color: var(--success-text); }
 .behavior-tag.coral { background: var(--brand-soft); color: var(--brand-deep); }
-.behavior-tag.amber { background: var(--warning-soft); color: #d97706; }
-.behavior-tag.blue { background: var(--accent-blue-soft); color: #0284c7; }
+.behavior-tag.amber { background: var(--warning-soft); color: var(--warning-text); }
+.behavior-tag.blue { background: var(--accent-blue-soft); color: var(--accent-blue-text); }
 .behavior-tag.muted { background: var(--surface-subtle); color: var(--muted); }
 
 .actor-cell {

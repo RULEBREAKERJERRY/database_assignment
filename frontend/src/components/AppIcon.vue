@@ -7,10 +7,14 @@ export type IconName =
   | 'list' | 'logout' | 'network' | 'play' | 'plus' | 'refresh' | 'search' | 'share'
   | 'shield' | 'sidebar' | 'sparkles' | 'star' | 'star-filled' | 'trash'
   | 'upload' | 'user' | 'users' | 'video'
+  | 'moon' | 'shirt' | 'sun'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number | string }>(), { size: 18 })
 
 const icons: Record<IconName, { paths: string[]; filled?: boolean }> = {
+  moon: { paths: ['M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z'] },
+  shirt: { paths: ['M8 4 3 6.5 2 11l4 1.5V20h12v-7.5l4-1.5-1-4.5L16 4a4 4 0 0 1-8 0Z'] },
+  sun: { paths: ['M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', 'M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4'] },
   activity: { paths: ['M3 12h4l3-8 4 16 3-8h4'] },
   'arrow-right': { paths: ['M5 12h14', 'm13 6 6 6-6 6'] },
   chart: { paths: ['M4 19h16', 'M7 15V9', 'M12 15V5', 'M17 15v-3'] },

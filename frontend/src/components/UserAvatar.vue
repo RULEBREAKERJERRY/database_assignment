@@ -25,9 +25,9 @@ const style = computed(() => ({
   width: `${props.size}px`,
   height: `${props.size}px`,
   fontSize: `${Math.max(12, Math.round(props.size * 0.4))}px`,
-  background: palette.value[0],
-  color: palette.value[1],
-  boxShadow: `inset 0 0 0 1px ${palette.value[2]}`
+  '--avatar-bg': palette.value[0],
+  '--avatar-text': palette.value[1],
+  '--avatar-border': palette.value[2]
 }))
 </script>
 
@@ -44,5 +44,14 @@ const style = computed(() => ({
   font-weight: 700;
   line-height: 1;
   user-select: none;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
+  box-shadow: inset 0 0 0 1px var(--avatar-border);
+}
+
+:global(html[data-theme='dark'] .user-avatar) {
+  background: color-mix(in srgb, var(--avatar-text) 23%, var(--surface));
+  color: color-mix(in srgb, var(--avatar-text) 30%, var(--text));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--avatar-text) 30%, var(--line));
 }
 </style>

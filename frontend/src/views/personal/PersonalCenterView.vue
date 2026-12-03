@@ -279,11 +279,11 @@ onMounted(async () => {
   place-items: center;
   border-radius: 11px;
 }
-.metric-card.emerald .metric-icon { background: var(--success-soft); color: #059669; }
+.metric-card.emerald .metric-icon { background: var(--success-soft); color: var(--success-text); }
 .metric-card.coral .metric-icon { background: var(--brand-soft); color: var(--brand-deep); }
-.metric-card.amber .metric-icon { background: var(--warning-soft); color: #d97706; }
-.metric-card.blue .metric-icon { background: var(--accent-blue-soft); color: #0284c7; }
-.metric-card.violet .metric-icon { background: var(--accent-violet-soft); color: #7c3aed; }
+.metric-card.amber .metric-icon { background: var(--warning-soft); color: var(--warning-text); }
+.metric-card.blue .metric-icon { background: var(--accent-blue-soft); color: var(--accent-blue-text); }
+.metric-card.violet .metric-icon { background: var(--accent-violet-soft); color: var(--accent-violet-text); }
 .metric-card b {
   display: block;
   color: var(--text);
@@ -354,9 +354,9 @@ onMounted(async () => {
   white-space: nowrap;
 }
 .type-pill.coral { background: var(--brand-soft); color: var(--brand-deep); }
-.type-pill.emerald { background: var(--success-soft); color: #059669; }
-.type-pill.amber { background: var(--warning-soft); color: #d97706; }
-.type-pill.blue { background: var(--accent-blue-soft); color: #0284c7; }
+.type-pill.emerald { background: var(--success-soft); color: var(--success-text); }
+.type-pill.amber { background: var(--warning-soft); color: var(--warning-text); }
+.type-pill.blue { background: var(--accent-blue-soft); color: var(--accent-blue-text); }
 .type-pill.muted { background: var(--surface-subtle); color: var(--muted); }
 
 .activity-main { min-width: 0; }

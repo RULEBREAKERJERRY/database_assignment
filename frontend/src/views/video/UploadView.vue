@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: #dce2ec;
+  background: var(--placeholder-bg);
   color: #fff;
 }
 .check-item.done > span {
