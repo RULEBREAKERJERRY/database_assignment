@@ -22,6 +22,7 @@ const cover = ref<Blob>()
 const coverUrl = ref('')
 const capturing = ref(false)
 let captureId = 0
+let selectionId = 0
 const fileMeta = computed(() => {
   if (!file.value) return ''
   const size = file.value.size / 1024 / 1024
@@ -29,14 +30,41 @@ const fileMeta = computed(() => {
 })
 const canSubmit = computed(() => Boolean(file.value && form.title.trim() && form.categoryId && !capturing.value))
 
-function chooseFile(selected?: File) {
+async function matchesVideoHeader(selected: File, extension: string) {
+  const bytes = await selected.slice(0, 16).arrayBuffer()
+  if (bytes.byteLength < 16) return false
+
+  const header = new DataView(bytes)
+  if (extension === '.webm') return header.getUint32(0) === 0x1a45dfa3
+  if (extension === '.ogg') return header.getUint32(0) === 0x4f676753 && header.getUint8(4) === 0
+
+  const boxSize = header.getUint32(0)
+  const boxType = String.fromCharCode(...new Uint8Array(bytes, 4, 4))
+  if (boxType === 'ftyp') {
+    const brand = String.fromCharCode(...new Uint8Array(bytes, 8, 4))
+    return boxSize >= 16 && boxSize <= selected.size
+      && (/^(isom|iso[2-9]|mp4[12]|avc1|dash|M4V |MSNV)$/.test(brand) || (extension === '.mov' && brand === 'qt  '))
+  }
+  return extension === '.mov' && boxSize >= 8 && boxSize <= selected.size && /^(moov|mdat|wide)$/.test(boxType)
+}
+
+async function chooseFile(selected?: File) {
   if (!selected || busy.value) return
+  const currentSelection = ++selectionId
   if (/\.avi$/i.test(selected.name) || /^video\/(x-msvideo|avi|msvideo|x-ms-video|vnd\.avi)$/i.test(selected.type)) {
     ElMessage.warning('不支持上传 AVI 视频，请选择 MP4 或 WebM 等受支持的格式')
     return
   }
-  if (!selected.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v)$/i.test(selected.name)) {
+  const dot = selected.name.lastIndexOf('.')
+  const extension = dot >= 0 ? selected.name.slice(dot).toLowerCase() : '.mp4'
+  if (!/^\.(mp4|webm|mov|m4v|ogg)$/.test(extension)) {
     ElMessage.warning('请选择受支持的视频文件')
+    return
+  }
+  const validHeader = await matchesVideoHeader(selected, extension).catch(() => false)
+  if (currentSelection !== selectionId || busy.value) return
+  if (!validHeader) {
+    ElMessage.warning('视频文件头与扩展名不匹配，请选择原始视频文件')
     return
   }
   const replacing = Boolean(file.value)
@@ -56,13 +84,13 @@ function chooseFile(selected?: File) {
 
 function onFileChange(event: Event) {
   const input = event.currentTarget as HTMLInputElement
-  chooseFile(input.files?.[0])
+  void chooseFile(input.files?.[0])
   input.value = ''
 }
 
 function onDrop(event: DragEvent) {
   dragging.value = false
-  chooseFile(event.dataTransfer?.files?.[0])
+  void chooseFile(event.dataTransfer?.files?.[0])
 }
 
 function clearCover() {
@@ -113,6 +141,7 @@ async function cancelSubmission() {
   }).then(() => true, () => false)
   if (!confirmed || busy.value) return
 
+  selectionId += 1
   clearCover()
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = ''
@@ -127,6 +156,7 @@ async function cancelSubmission() {
 async function submit() {
   if (capturing.value || busy.value) return
   if (!canSubmit.value) return ElMessage.warning('请填写标题、选择分类并添加视频文件')
+  selectionId += 1
   const body = new FormData()
   body.append('title', form.title)
   body.append('description', form.description)
@@ -156,6 +186,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  selectionId += 1
   clearCover()
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
 })
