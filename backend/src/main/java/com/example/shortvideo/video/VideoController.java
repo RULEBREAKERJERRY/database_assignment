@@ -51,8 +51,9 @@ public class VideoController {
     public ApiResponse<Long> upload(@RequestParam String title,
                                     @RequestParam(defaultValue = "") String description,
                                     @RequestParam Long categoryId,
-                                    @RequestPart("file") MultipartFile file) {
-        return ApiResponse.ok(videoService.upload(title, description, categoryId, file));
+                                    @RequestPart("file") MultipartFile file,
+                                    @RequestPart(value = "cover", required = false) MultipartFile cover) {
+        return ApiResponse.ok(videoService.upload(title, description, categoryId, file, cover));
     }
 
     @PutMapping("/api/videos/{id}")

@@ -47,6 +47,8 @@ docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -
 
 ### 2. 启动后端
 
+已有数据库升级时，请先执行 `database/17_video_covers.sql` 添加视频封面字段。该脚本可重复执行，首次建库已包含此字段。
+
 需要 Java 11+ 和 Maven 3.8+：
 
 ```bash

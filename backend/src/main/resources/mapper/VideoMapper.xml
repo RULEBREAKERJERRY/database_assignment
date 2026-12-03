@@ -10,7 +10,7 @@
     -->
     <sql id="videoColumns">
         v.id, v.author_id, u.nickname AS author_name, v.category_id,
-        vc.name AS category_name, v.title, v.description, v.file_path,
+        vc.name AS category_name, v.title, v.description, v.file_path, v.cover_path,
         v.status, v.published_at, v.deleted_at,
         (SELECT COUNT(*) FROM video_likes l WHERE l.video_id = v.id) AS current_like_count,
         (SELECT COUNT(*) FROM video_favorites f WHERE f.video_id = v.id) AS current_favorite_count,

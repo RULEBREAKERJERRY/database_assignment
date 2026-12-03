@@ -34,8 +34,8 @@ public interface VideoMapper {
     @Select("SELECT * FROM videos WHERE id=#{id} FOR SHARE")
     Video shareLockById(Long id);
 
-    @Insert("INSERT INTO videos(author_id, category_id, title, description, file_path) " +
-            "VALUES(#{authorId}, #{categoryId}, #{title}, #{description}, #{filePath})")
+    @Insert("INSERT INTO videos(author_id, category_id, title, description, file_path, cover_path) " +
+            "VALUES(#{authorId}, #{categoryId}, #{title}, #{description}, #{filePath}, #{coverPath,jdbcType=VARCHAR})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Video video);
 

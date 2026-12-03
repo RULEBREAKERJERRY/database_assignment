@@ -95,7 +95,7 @@
         WITH ranked AS (
             SELECT v.id AS video_id,
                    v.title,
-                   v.file_path,
+                   v.file_path, v.cover_path,
                    v.category_id,
                    vc.name AS category_name,
                    v.author_id,
@@ -112,7 +112,7 @@
             JOIN users u ON u.id = v.author_id
             LEFT JOIN play_records p ON p.video_id = v.id
             WHERE v.status = 'PUBLISHED'
-            GROUP BY v.id, v.title, v.file_path, v.category_id, vc.name, v.author_id, u.nickname
+            GROUP BY v.id, v.title, v.file_path, v.cover_path, v.category_id, vc.name, v.author_id, u.nickname
         )
         SELECT *
         FROM ranked

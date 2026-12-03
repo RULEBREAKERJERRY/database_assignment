@@ -17,12 +17,17 @@ const router = useRouter()
 
 const fileInput = ref<HTMLInputElement>()
 const previewUrl = ref('')
+const player = ref<HTMLVideoElement>()
+const cover = ref<Blob>()
+const coverUrl = ref('')
+const capturing = ref(false)
+let captureId = 0
 const fileMeta = computed(() => {
   if (!file.value) return ''
   const size = file.value.size / 1024 / 1024
   return `${file.value.name} · ${size >= 100 ? Math.round(size) : size.toFixed(1)} MB`
 })
-const canSubmit = computed(() => Boolean(file.value && form.title.trim() && form.categoryId))
+const canSubmit = computed(() => Boolean(file.value && form.title.trim() && form.categoryId && !capturing.value))
 
 function chooseFile(selected?: File) {
   if (!selected || busy.value) return
@@ -36,6 +41,7 @@ function chooseFile(selected?: File) {
   }
   const replacing = Boolean(file.value)
   const nextUrl = URL.createObjectURL(selected)
+  clearCover()
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = nextUrl
   file.value = selected
@@ -59,14 +65,55 @@ function onDrop(event: DragEvent) {
   chooseFile(event.dataTransfer?.files?.[0])
 }
 
+function clearCover() {
+  captureId += 1
+  capturing.value = false
+  if (coverUrl.value) URL.revokeObjectURL(coverUrl.value)
+  coverUrl.value = ''
+  cover.value = undefined
+}
+
+function captureCover() {
+  const video = player.value
+  if (!video || video.seeking || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
+    ElMessage.warning('请等视频定位完成后再截取封面')
+    return
+  }
+  const canvas = document.createElement('canvas')
+  const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight))
+  canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
+  canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+  const context = canvas.getContext('2d')
+  if (!context) {
+    ElMessage.warning('无法生成封面')
+    return
+  }
+  video.pause()
+  context.drawImage(video, 0, 0, canvas.width, canvas.height)
+  const currentCapture = ++captureId
+  capturing.value = true
+  canvas.toBlob((image) => {
+    if (currentCapture !== captureId) return
+    capturing.value = false
+    if (!image || image.type !== 'image/jpeg') {
+      ElMessage.warning('无法生成封面')
+      return
+    }
+    if (coverUrl.value) URL.revokeObjectURL(coverUrl.value)
+    cover.value = image
+    coverUrl.value = URL.createObjectURL(image)
+  }, 'image/jpeg', 0.85)
+}
+
 async function cancelSubmission() {
-  const confirmed = await ElMessageBox.confirm('确定取消投稿？当前视频、标题和简介将被清空。', '取消投稿', {
+  const confirmed = await ElMessageBox.confirm('确定取消投稿？当前视频、封面、标题和简介将被清空。', '取消投稿', {
     confirmButtonText: '取消投稿',
     cancelButtonText: '继续编辑',
     type: 'warning'
   }).then(() => true, () => false)
   if (!confirmed || busy.value) return
 
+  clearCover()
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
   previewUrl.value = ''
   file.value = undefined
@@ -78,12 +125,14 @@ async function cancelSubmission() {
 }
 
 async function submit() {
+  if (capturing.value || busy.value) return
   if (!canSubmit.value) return ElMessage.warning('请填写标题、选择分类并添加视频文件')
   const body = new FormData()
   body.append('title', form.title)
   body.append('description', form.description)
   body.append('categoryId', String(form.categoryId))
   body.append('file', file.value!)
+  if (cover.value) body.append('cover', cover.value, 'cover.jpg')
   busy.value = true
   progress.value = 0
   try {
@@ -107,6 +156,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  clearCover()
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
 })
 </script>
@@ -143,12 +193,17 @@ onBeforeUnmount(() => {
           @dragover.prevent="dragging = !busy"
           @dragleave.prevent="dragging = false"
           @drop.prevent="onDrop">
-          <video :src="previewUrl" controls playsinline />
+          <video ref="player" :key="previewUrl" :src="previewUrl" controls playsinline />
           <div class="file-meta">
             <AppIcon name="video" :size="18" />
             <span>{{ fileMeta }}</span>
             <button type="button" :disabled="busy" @click="fileInput?.click()">更换视频</button>
             <button type="button" :disabled="busy" @click="cancelSubmission">取消投稿</button>
+          </div>
+          <div class="cover-controls">
+            <img v-if="coverUrl" :src="coverUrl" alt="已选封面" />
+            <el-button size="small" :disabled="busy || capturing" @click="captureCover">将当前帧设为封面</el-button>
+            <el-button v-if="coverUrl" size="small" :disabled="busy" @click="clearCover">移除封面</el-button>
           </div>
         </div>
 
@@ -301,6 +356,20 @@ onBeforeUnmount(() => {
   color: var(--text-secondary);
   font-size: 13px;
 }
+.cover-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 12px;
+}
+.cover-controls img {
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.cover-controls .el-button + .el-button { margin-left: 0; }
 .file-meta span {
   min-width: 0;
   flex: 1;

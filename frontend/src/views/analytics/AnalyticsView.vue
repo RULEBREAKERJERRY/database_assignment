@@ -332,7 +332,7 @@ onMounted(() => {
             :to="`/videos/${get(v, 'videoId', 'video_id')}`"
             class="top3-card">
             <div class="top3-thumb">
-              <VideoCover :file-path="v.filePath ?? v.file_path" />
+              <VideoCover :file-path="v.filePath ?? v.file_path" :cover-path="v.coverPath ?? v.cover_path" />
               <span class="medal" :class="`m-${get(v, 'rankInCategory', 'rank_in_category')}`">
                 {{ get(v, 'categoryName', 'category_name') }} #{{ get(v, 'rankInCategory', 'rank_in_category') }}
               </span>

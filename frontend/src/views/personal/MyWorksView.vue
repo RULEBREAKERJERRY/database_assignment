@@ -147,7 +147,9 @@ onMounted(async () => {
           <template #default="scope">
             <div class="work-title-cell">
               <div class="work-mini-cover">
-                <VideoCover :file-path="scope.row.status === 'PUBLISHED' ? (scope.row.filePath ?? scope.row.file_path) : undefined" />
+                <VideoCover
+                  :file-path="scope.row.status === 'PUBLISHED' ? (scope.row.filePath ?? scope.row.file_path) : undefined"
+                  :cover-path="scope.row.status === 'PUBLISHED' ? (scope.row.coverPath ?? scope.row.cover_path) : undefined" />
               </div>
               <div class="work-meta">
                 <router-link v-if="scope.row.status === 'PUBLISHED'" :to="`/videos/${scope.row.id}`" class="work-link">
@@ -203,7 +205,9 @@ onMounted(async () => {
           :is="row.status === 'PUBLISHED' ? 'router-link' : 'div'"
           class="work-cover"
           :to="row.status === 'PUBLISHED' ? `/videos/${row.id}` : undefined">
-          <VideoCover :file-path="row.status === 'PUBLISHED' ? (row.filePath ?? row.file_path) : undefined" />
+          <VideoCover
+            :file-path="row.status === 'PUBLISHED' ? (row.filePath ?? row.file_path) : undefined"
+            :cover-path="row.status === 'PUBLISHED' ? (row.coverPath ?? row.cover_path) : undefined" />
           <span class="status-pill" :class="row.status === 'PUBLISHED' ? 'published' : 'deleted'">
             {{ row.status === 'PUBLISHED' ? '已发布' : '已删除' }}
           </span>

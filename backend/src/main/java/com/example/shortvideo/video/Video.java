@@ -9,6 +9,7 @@ public class Video {
     private String title;
     private String description;
     private String filePath;
+    private String coverPath;
     private String status;
     private LocalDateTime publishedAt;
     private LocalDateTime updatedAt;
@@ -26,6 +27,8 @@ public class Video {
     public void setDescription(String description) { this.description = description; }
     public String getFilePath() { return filePath; }
     public void setFilePath(String filePath) { this.filePath = filePath; }
+    public String getCoverPath() { return coverPath; }
+    public void setCoverPath(String coverPath) { this.coverPath = coverPath; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getPublishedAt() { return publishedAt; }

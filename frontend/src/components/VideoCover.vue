@@ -3,18 +3,21 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import samplePoster from '../assets/sample-video-poster.webp'
 import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ filePath?: string, priority?: boolean }>()
+const props = defineProps<{ filePath?: string, coverPath?: string, priority?: boolean }>()
 const container = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const inRange = ref(false)
 const frameReady = ref(false)
 const loadFailed = ref(false)
+const coverFailed = ref(false)
+const hasChosenCover = computed(() => Boolean(props.coverPath && !coverFailed.value))
 const isSample = computed(() => false)
 let observer: IntersectionObserver | undefined
 
-watch(() => props.filePath, () => {
+watch([() => props.filePath, () => props.coverPath], () => {
   frameReady.value = false
   loadFailed.value = false
+  coverFailed.value = false
 })
 
 onMounted(() => {
@@ -58,9 +61,16 @@ function paintFrame(event: Event) {
 </script>
 
 <template>
-  <div ref="container" class="video-cover" :class="{ 'has-preview': isSample || frameReady }" aria-hidden="true">
+  <div ref="container" class="video-cover" :class="{ 'has-preview': hasChosenCover || isSample || frameReady }" aria-hidden="true">
     <img
-      v-if="isSample"
+      v-if="hasChosenCover"
+      :key="coverPath"
+      :src="coverPath"
+      alt=""
+      :loading="priority ? 'eager' : 'lazy'"
+      @error="coverFailed = true" />
+    <img
+      v-else-if="isSample"
       :src="samplePoster"
       alt=""
       width="960"
@@ -68,7 +78,7 @@ function paintFrame(event: Event) {
       :loading="priority ? 'eager' : 'lazy'" />
     <canvas v-else v-show="frameReady" ref="canvas" />
     <video
-      v-if="inRange && filePath && !isSample && !frameReady && !loadFailed"
+      v-if="inRange && filePath && !hasChosenCover && !isSample && !frameReady && !loadFailed"
       :key="filePath"
       :src="filePath"
       class="cover-source"
@@ -80,7 +90,7 @@ function paintFrame(event: Event) {
       @loadeddata="paintFirstFrame"
       @seeked="paintFrame"
       @error="loadFailed = true" />
-    <span v-if="!isSample && !frameReady" class="cover-mark">
+    <span v-if="!hasChosenCover && !isSample && !frameReady" class="cover-mark">
       <AppIcon name="play" :size="20" />
     </span>
   </div>

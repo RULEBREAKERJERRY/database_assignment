@@ -286,6 +286,7 @@ watch(videoId, () => {
             :key="video.id"
             :data-video-id="video.id"
             :src="video.filePath || video.file_path"
+            :poster="video.coverPath ?? video.cover_path"
             controls
             playsinline
             @playing="onPlaying"
@@ -451,7 +452,7 @@ watch(videoId, () => {
               :to="`/videos/${item.id}`"
               class="upnext-item">
               <div class="upnext-thumb">
-                <VideoCover :file-path="item.filePath ?? item.file_path" />
+                <VideoCover :file-path="item.filePath ?? item.file_path" :cover-path="item.coverPath ?? item.cover_path" />
                 <span>{{ getRow(item, 'categoryName', 'category_name') }}</span>
               </div>
               <div class="upnext-info">

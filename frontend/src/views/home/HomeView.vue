@@ -204,7 +204,7 @@ onMounted(async () => {
     <!-- teriteri-client + art-design-pro Bento Showcase -->
     <section v-if="showHero && featuredVideo" class="hero-bento" aria-label="精选与热播榜">
       <router-link :to="`/videos/${featuredVideo.id}`" class="featured-card">
-        <VideoCover :file-path="featuredVideo.filePath ?? featuredVideo.file_path" priority />
+        <VideoCover :file-path="featuredVideo.filePath ?? featuredVideo.file_path" :cover-path="featuredVideo.coverPath ?? featuredVideo.cover_path" priority />
         <div class="featured-scrim">
           <div class="featured-badges">
             <span class="spotlight-tag"><AppIcon name="sparkles" :size="13" />编辑精选</span>

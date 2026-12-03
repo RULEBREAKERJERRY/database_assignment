@@ -22,6 +22,7 @@
 | 14 | `14_repair_seed_encoding.sql` | 修复旧版 Docker 库中以 latin1 导入的种子文本 | 01 |
 | 15 | `15_rename_demo_users.sql` | 将已有演示账号原地改名为 Tom、Jerry，保留账号 ID 和历史记录 | 01 |
 | 16 | `16_comment_idempotency.sql` | 为已有数据库增加评论请求去重键 | 01 |
+| 17 | `17_video_covers.sql` | 为已有数据库增加可选视频封面 | 01 |
 
 两种执行方式：
 

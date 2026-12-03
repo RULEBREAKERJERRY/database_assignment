@@ -3,12 +3,20 @@ package com.example.shortvideo.video;
 import com.example.shortvideo.common.api.PageResult;
 import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.SecurityUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import java.awt.image.BufferedImage;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -18,11 +26,13 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
 @Service
 public class VideoService {
+    private static final Logger log = LoggerFactory.getLogger(VideoService.class);
     private final VideoMapper videoMapper;
 
     public VideoService(VideoMapper videoMapper) {
@@ -51,7 +61,7 @@ public class VideoService {
     }
 
     @Transactional
-    public Long upload(String title, String description, Long categoryId, MultipartFile file) {
+    public Long upload(String title, String description, Long categoryId, MultipartFile file, MultipartFile cover) {
         validateMetadata(title, description, categoryId);
         if (file == null || file.isEmpty()) throw BusinessException.badRequest("请选择视频文件");
         // 浏览器上传通常带 video/* 类型；部分客户端（curl、移动端、某些采集工具）会退化为
@@ -72,9 +82,13 @@ public class VideoService {
             throw BusinessException.badRequest("只能上传视频文件");
         }
         if (!extensionAllowed) throw BusinessException.badRequest("不支持此视频文件扩展名");
-        String storedName = UUID.randomUUID() + extension;
+        Long authorId = SecurityUtils.currentUserId();
+        BufferedImage coverImage = cover == null ? null : readCover(cover);
+        String mediaId = UUID.randomUUID().toString();
+        String storedName = mediaId + extension;
         Path directory = Paths.get(videoDirectory).toAbsolutePath().normalize();
         Path target = directory.resolve(storedName).normalize();
+        Path coverTarget = coverImage == null ? null : directory.resolve(mediaId + ".jpg");
         if (!target.startsWith(directory)) throw BusinessException.badRequest("非法文件名");
 
         try (BufferedInputStream input = new BufferedInputStream(file.getInputStream())) {
@@ -85,27 +99,72 @@ public class VideoService {
             input.reset();
             Files.createDirectories(directory);
             Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
+            if (coverTarget != null && !ImageIO.write(coverImage, "jpeg", coverTarget.toFile())) {
+                throw new IOException("JPEG writer unavailable");
+            }
         } catch (IOException ex) {
+            deleteUploadFiles(target, coverTarget);
             throw new IllegalStateException("视频文件保存失败", ex);
         }
 
         Video video = new Video();
-        video.setAuthorId(SecurityUtils.currentUserId());
+        video.setAuthorId(authorId);
         video.setCategoryId(categoryId);
         video.setTitle(title.trim());
         video.setDescription(description == null ? "" : description.trim());
         video.setFilePath(publicPrefix + storedName);
+        if (coverTarget != null) video.setCoverPath(publicPrefix + coverTarget.getFileName());
         try {
             videoMapper.insert(video);
-        } catch (RuntimeException ex) {
-            try {
-                Files.deleteIfExists(target);
-            } catch (IOException ignored) {
-                // 数据库异常优先返回；遗留文件可由运维清理。
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status != STATUS_COMMITTED) deleteUploadFiles(target, coverTarget);
+                    }
+                });
             }
+        } catch (RuntimeException ex) {
+            deleteUploadFiles(target, coverTarget);
             throw ex;
         }
         return video.getId();
+    }
+
+    private BufferedImage readCover(MultipartFile cover) {
+        if (cover.isEmpty() || cover.getSize() > 2 * 1024 * 1024) {
+            throw BusinessException.badRequest("封面图片大小须在 2 MB 以内");
+        }
+        try (var input = cover.getInputStream(); var imageInput = new MemoryCacheImageInputStream(input)) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(imageInput);
+            if (!readers.hasNext()) throw BusinessException.badRequest("封面须为有效的 JPEG 图片");
+            ImageReader reader = readers.next();
+            try {
+                if (!reader.getFormatName().equalsIgnoreCase("JPEG")) {
+                    throw BusinessException.badRequest("封面须为有效的 JPEG 图片");
+                }
+                reader.setInput(imageInput, true, true);
+                if (reader.getWidth(0) > 960 || reader.getHeight(0) > 960) {
+                    throw BusinessException.badRequest("封面图片宽高均须在 960 像素以内");
+                }
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException ex) {
+            throw BusinessException.badRequest("无法读取封面图片");
+        }
+    }
+
+    private void deleteUploadFiles(Path target, Path coverTarget) {
+        for (Path path : new Path[] {target, coverTarget}) {
+            if (path == null) continue;
+            try {
+                Files.deleteIfExists(path);
+            } catch (IOException ex) {
+                log.warn("无法清理投稿文件 {}", path, ex);
+            }
+        }
     }
 
     private boolean matchesVideoHeader(byte[] header, String extension, long fileSize) {

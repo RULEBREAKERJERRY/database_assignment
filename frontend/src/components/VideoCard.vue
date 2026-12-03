@@ -59,7 +59,7 @@ onBeforeUnmount(() => clearTimeout(hoverTimer))
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave">
     <div class="card-media">
-      <VideoCover :file-path="filePath" />
+      <VideoCover :file-path="filePath" :cover-path="video.coverPath ?? video.cover_path" />
 
       <video
         v-if="previewActive && filePath"

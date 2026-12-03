@@ -2,6 +2,7 @@ package com.example.shortvideo;
 
 import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.UserPrincipal;
+import com.example.shortvideo.video.Video;
 import com.example.shortvideo.video.VideoMapper;
 import com.example.shortvideo.video.VideoService;
 import org.junit.jupiter.api.AfterEach;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -19,6 +21,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,7 +50,7 @@ class VideoServiceTest {
         MockMultipartFile file = new MockMultipartFile("file", "renamed.mp4", "video/mp4",
                 contents.getBytes(StandardCharsets.ISO_8859_1));
 
-        BusinessException error = assertThrows(BusinessException.class, () -> service.upload("测试", "", 1L, file));
+        BusinessException error = assertThrows(BusinessException.class, () -> service.upload("测试", "", 1L, file, null));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
         verify(videoMapper, never()).insert(any());
@@ -62,12 +67,67 @@ class VideoServiceTest {
         byte[] video = Files.readAllBytes(Path.of("../storage/videos/food-czech-goulash.webm"));
         MockMultipartFile file = new MockMultipartFile("file", "sample.webm", "video/webm", video);
 
-        service.upload("测试", "", 1L, file);
+        service.upload("测试", "", 1L, file, null);
 
         verify(videoMapper).insert(any());
         try (Stream<Path> stored = Files.list(directory)) {
             assertArrayEquals(video, Files.readAllBytes(stored.findFirst().orElseThrow()));
         }
+    }
+
+    @Test
+    void savesSelectedCoverAndItsPublicPath(@TempDir Path directory) throws Exception {
+        ReflectionTestUtils.setField(service, "videoDirectory", directory.toString());
+        ReflectionTestUtils.setField(service, "publicPrefix", "/media/videos/");
+        when(videoMapper.categoryExists(1L)).thenReturn(1);
+
+        service.upload("测试", "", 1L, sampleVideo(), sampleCover());
+
+        ArgumentCaptor<Video> savedVideo = ArgumentCaptor.forClass(Video.class);
+        verify(videoMapper).insert(savedVideo.capture());
+        String coverPath = savedVideo.getValue().getCoverPath();
+        Path coverFile = directory.resolve(coverPath.substring("/media/videos/".length()));
+        assertEquals(32, ImageIO.read(coverFile.toFile()).getWidth());
+    }
+
+    @Test
+    void rejectsFakeJpegWithoutWritingMedia(@TempDir Path directory) throws Exception {
+        ReflectionTestUtils.setField(service, "videoDirectory", directory.toString());
+        when(videoMapper.categoryExists(1L)).thenReturn(1);
+        MockMultipartFile fakeCover = new MockMultipartFile("cover", "cover.jpg", "image/jpeg", new byte[] {1, 2, 3});
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.upload("测试", "", 1L, sampleVideo(), fakeCover));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        verify(videoMapper, never()).insert(any());
+        try (Stream<Path> stored = Files.list(directory)) {
+            assertEquals(0, stored.count());
+        }
+    }
+
+    @Test
+    void removesVideoAndCoverWhenInsertFails(@TempDir Path directory) throws Exception {
+        ReflectionTestUtils.setField(service, "videoDirectory", directory.toString());
+        when(videoMapper.categoryExists(1L)).thenReturn(1);
+        when(videoMapper.insert(any())).thenThrow(new IllegalStateException("insert failed"));
+
+        assertThrows(IllegalStateException.class, () -> service.upload("测试", "", 1L, sampleVideo(), sampleCover()));
+
+        try (Stream<Path> stored = Files.list(directory)) {
+            assertEquals(0, stored.count());
+        }
+    }
+
+    private MockMultipartFile sampleVideo() throws Exception {
+        byte[] video = Files.readAllBytes(Path.of("../storage/videos/food-czech-goulash.webm"));
+        return new MockMultipartFile("file", "sample.webm", "video/webm", video);
+    }
+
+    private MockMultipartFile sampleCover() throws Exception {
+        ByteArrayOutputStream image = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(32, 18, BufferedImage.TYPE_INT_RGB), "jpeg", image);
+        return new MockMultipartFile("cover", "cover.jpg", "image/jpeg", image.toByteArray());
     }
 
     @BeforeEach
