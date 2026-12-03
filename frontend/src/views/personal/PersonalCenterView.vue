@@ -121,7 +121,7 @@ onMounted(async () => {
 
 <template>
   <div class="page center-page">
-    <PageHeader title="个人中心" badge="Account & Activity" subtitle="维护个人公开资料，并集中核验本人的主动观看与互动轨迹。">
+    <PageHeader title="个人中心" badge="Account & Activity" subtitle="编辑公开资料，查看观看和互动记录。">
       <router-link v-if="auth.user" :to="`/users/${auth.user.userId}`">
         <el-button>查看我的公开主页</el-button>
       </router-link>

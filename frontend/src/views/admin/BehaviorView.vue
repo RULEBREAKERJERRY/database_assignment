@@ -141,11 +141,10 @@ onMounted(() => {
 <template>
   <div class="page behavior-page">
     <PageHeader
-      :title="auth.isAdmin ? '全平台行为明细审计' : '个人行为明细追溯'"
-      :badge="auth.isAdmin ? 'Admin Global Audit' : 'Behavior Log'"
+      :title="auth.isAdmin ? '全平台行为记录' : '个人行为记录'"
       :subtitle="auth.isAdmin
-        ? '基于事件表与历史记录联合检索：即使取消点赞、取消收藏或逻辑删除作品，完整轨迹依然可追溯。'
-        : '按作品、行为类型与时间窗口检索本人的完整操作记录。'">
+        ? '查看全平台的观看、互动和作品状态记录。'
+        : '按作品、操作类型和时间查找自己的记录。'">
       <el-button @click="activeMode === 'audits' ? (auditFilterVideoId = undefined, loadAudits()) : reset()">重置条件</el-button>
       <el-button type="primary" @click="activeMode === 'audits' ? loadAudits() : search()">
         <AppIcon name="search" :size="15" />立即检索
@@ -154,22 +153,18 @@ onMounted(() => {
 
     <div v-if="auth.isAdmin" class="audit-mode-tabs">
       <button type="button" :class="{ active: activeMode === 'behaviors' }" @click="switchMode('behaviors')">
-        <AppIcon name="activity" :size="15" />用户行为流水（事件双轨表）
+        <AppIcon name="activity" :size="15" />用户行为记录
       </button>
       <button type="button" :class="{ active: activeMode === 'audits' }" @click="switchMode('audits')">
-        <AppIcon name="shield" :size="15" />触发器状态审计台账（video_audit · {{ auditRows.length }}）
+        <AppIcon name="shield" :size="15" />作品状态记录（{{ auditRows.length }}）
       </button>
     </div>
 
     <template v-if="activeMode === 'audits' && auth.isAdmin">
       <section class="panel filter-panel">
         <div class="audit-toolbar">
-          <div class="audit-explain">
-            <strong>MySQL 触发器自动留痕（<code>trg_videos_audit_status</code>）</strong>
-            <span>捕获每一次作品状态迁移；无外键旁路表设计保证主表维护不丢失历史审计。</span>
-          </div>
           <div class="audit-id-filter">
-            <span>按视频 ID 过滤：</span>
+            <span>按作品编号筛选：</span>
             <el-input-number
               v-model="auditFilterVideoId"
               :min="1"
@@ -182,30 +177,30 @@ onMounted(() => {
 
       <section class="panel result-panel">
         <el-table v-loading="auditLoading" :data="auditRows">
-          <el-table-column label="审计编号" width="100">
+          <el-table-column label="记录编号" width="100">
             <template #default="scope"><b>#{{ scope.row.id }}</b></template>
           </el-table-column>
           <el-table-column label="关联作品" min-width="230">
             <template #default="scope">
               <div class="video-cell">
                 <span class="video-link">{{ scope.row.videoTitle || scope.row.video_title || '（作品记录）' }}</span>
-                <small>VID #{{ scope.row.videoId || scope.row.video_id }}</small>
+                <small>作品编号 {{ scope.row.videoId || scope.row.video_id }}</small>
               </div>
             </template>
           </el-table-column>
           <el-table-column label="作品作者" width="140">
             <template #default="scope">{{ scope.row.authorName || scope.row.author_name || '—' }}</template>
           </el-table-column>
-          <el-table-column label="状态迁移" width="210">
+          <el-table-column label="状态变更" width="210">
             <template #default="scope">
               <span class="transition-pill">
-                <em>{{ scope.row.oldStatus || scope.row.old_status }}</em>
+                <em>{{ (scope.row.oldStatus || scope.row.old_status) === 'DELETED' ? '已删除' : '公开中' }}</em>
                 →
-                <strong>{{ scope.row.newStatus || scope.row.new_status }}</strong>
+                <strong>{{ (scope.row.newStatus || scope.row.new_status) === 'DELETED' ? '已删除' : '公开中' }}</strong>
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="触发记录时间" width="190">
+          <el-table-column label="变更时间" width="190">
             <template #default="scope">
               <span class="mono-time">{{ fmt(scope.row.changedAt || scope.row.changed_at) }}</span>
             </template>
@@ -213,7 +208,7 @@ onMounted(() => {
           <el-table-column label="时间线" width="120" align="right">
             <template #default="scope">
               <el-button size="small" @click="openAuditDrawer(Number(scope.row.videoId || scope.row.video_id))">
-                查看轨迹
+                查看记录
               </el-button>
             </template>
           </el-table-column>
@@ -221,8 +216,8 @@ onMounted(() => {
         <EmptyState
           v-if="!auditLoading && !auditRows.length"
           icon="shield"
-          title="暂无触发器状态审计记录"
-          description="当任意作品执行逻辑删除时，数据库 AFTER UPDATE 触发器会自动在此生成状态迁移审计。" />
+          title="暂无作品状态记录"
+          description="作品被删除后，变更记录会显示在这里。" />
       </section>
     </template>
 
@@ -241,11 +236,11 @@ onMounted(() => {
 
       <div class="filter-grid" :class="{ 'user-mode': !auth.isAdmin }">
         <label v-if="auth.isAdmin">
-          <span>操作用户 ID</span>
+          <span>用户编号</span>
           <el-input-number v-model="filters.userId" :min="1" :controls="false" placeholder="全部用户" @change="search" />
         </label>
         <label>
-          <span>目标视频 ID</span>
+          <span>作品编号</span>
           <el-input-number v-model="filters.videoId" :min="1" :controls="false" placeholder="全部视频" @change="search" />
         </label>
         <label>
@@ -283,7 +278,7 @@ onMounted(() => {
               <UserAvatar :name="scope.row.actorName || scope.row.actor_name" :size="28" />
               <div>
                 <b>{{ scope.row.actorName || scope.row.actor_name }}</b>
-                <span>UID #{{ scope.row.actorUserId || scope.row.actor_user_id }}</span>
+                <span>用户编号 {{ scope.row.actorUserId || scope.row.actor_user_id }}</span>
               </div>
             </router-link>
           </template>
@@ -297,7 +292,7 @@ onMounted(() => {
                 :to="`/videos/${scope.row.videoId || scope.row.video_id}`">
                 {{ scope.row.videoTitle || scope.row.video_title }}
               </router-link>
-              <small>VID #{{ scope.row.videoId || scope.row.video_id }}</small>
+              <small>作品编号 {{ scope.row.videoId || scope.row.video_id }}</small>
             </div>
             <span v-else class="muted">—</span>
           </template>
@@ -375,14 +370,6 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-}
-.audit-explain strong { display: block; font-size: 14px; color: var(--text); }
-.audit-explain span { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
-.audit-explain code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--surface-subtle);
-  font-size: 11.5px;
 }
 .audit-id-filter {
   display: inline-flex;

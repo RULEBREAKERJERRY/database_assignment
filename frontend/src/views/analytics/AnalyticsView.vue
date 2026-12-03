@@ -46,10 +46,10 @@ const kpiCards = computed<{ label: string; value: string | number; sub: string; 
   const comments = Number(get(summary.value, 'validCommentCount', 'valid_comment_count'))
   const follows = Number(get(summary.value, 'followRelationCount', 'follow_relation_count'))
   return [
-    { label: '累计播放请求', value: plays, sub: `去重观看观众 ${viewers} 人`, icon: 'eye', tone: 'coral' },
-    { label: '公开作品总数', value: pub, sub: `逻辑删除保留 ${del} 条`, icon: 'video', tone: 'blue' },
-    { label: '当前有效获赞', value: likes, sub: `有效收藏 ${favs} · 转发 ${shares}`, icon: 'heart', tone: 'emerald' },
-    { label: '有效互动评论', value: comments, sub: `活跃关注边 ${follows} 条`, icon: 'network', tone: 'violet' }
+    { label: '累计播放量', value: plays, sub: `观看人数 ${viewers} 人`, icon: 'eye', tone: 'coral' },
+    { label: '公开作品总数', value: pub, sub: `已删除作品 ${del} 条`, icon: 'video', tone: 'blue' },
+    { label: '当前获赞', value: likes, sub: `收藏 ${favs} · 转发 ${shares}`, icon: 'heart', tone: 'emerald' },
+    { label: '评论总数', value: comments, sub: `关注关系 ${follows} 条`, icon: 'network', tone: 'violet' }
   ]
 })
 
@@ -121,7 +121,7 @@ async function followRecommended(targetUserId: number, nickname: string) {
     await http.post(`/follows/${targetUserId}`, null, {
       headers: { 'Idempotency-Key': requestId() }
     })
-    ElMessage.success(`已关注 ${nickname}，社交推荐图谱已实时重算`)
+    ElMessage.success(`已关注 ${nickname}`)
     await Promise.all([loadRecommendations(selectedPerspectiveId.value), loadOverview()])
   } finally {
     followingBusyId.value = null
@@ -137,9 +137,8 @@ onMounted(() => {
 <template>
   <div class="page analytics-page">
     <PageHeader
-      title="数据洞察与社交关系图谱"
-      badge="Window Functions & Recursive CTE"
-      subtitle="将数据库视图、窗口函数分区排名占比及递归 CTE 二度关注图谱实时可视化呈现。">
+      title="数据洞察"
+      subtitle="查看播放趋势、热门作品和创作者推荐。">
       <div class="range-pills" role="group" aria-label="趋势时间范围">
         <button type="button" :class="{ active: days === 7 }" @click="switchDays(7)">近 7 天</button>
         <button type="button" :class="{ active: days === 14 }" @click="switchDays(14)">近 14 天</button>
@@ -164,10 +163,9 @@ onMounted(() => {
       <section class="panel chart-panel">
         <div class="panel-head">
           <div>
-            <h2>每日播放量与去重观看人数趋势</h2>
-            <p>递归 CTE 生成连续日期轴 · <code>COUNT(*)</code> 与 <code>COUNT(DISTINCT user_id)</code> 对照</p>
+            <h2>每日播放量与观看人数</h2>
+            <p>同一观众一天内多次观看，观看人数只计一次。</p>
           </div>
-          <span class="sql-chip">Recursive Date Spine</span>
         </div>
         <TrendAreaChart v-if="dailyTrend.length" :items="dailyTrend" />
         <EmptyState v-else icon="chart" title="暂无趋势数据" />
@@ -177,9 +175,8 @@ onMounted(() => {
         <div class="panel-head">
           <div>
             <h2>8 大频道播放量占比分布</h2>
-            <p>基于 <code>SUM(play_count) OVER ()</code> 窗口函数一次扫描计算占比（点击扇区联动下方榜单）</p>
+            <p>点击图表中的频道，可查看该频道的热门作品。</p>
           </div>
-          <span class="sql-chip">Window SUM() OVER</span>
         </div>
         <CategoryDonutChart
           v-if="categoryShare.length"
@@ -194,18 +191,16 @@ onMounted(() => {
       <div class="graph-header">
         <div>
           <div class="title-inline">
-            <h2>社交关系图谱推荐实验室</h2>
-            <span class="sql-chip accent">WITH RECURSIVE 二度关注 + CTE 共同关注</span>
+            <h2>创作者推荐</h2>
           </div>
           <p>
-            当前计算起点：
+            当前查看账号：
             <strong v-if="perspectiveUser">{{ perspectiveUser.nickname }} (@{{ perspectiveUser.username }})</strong>
-            — 自动排除本人及一度已关注对象，统计多路径可达权重与中间桥梁好友。
           </p>
         </div>
 
         <div v-if="sampleUsers.length" class="perspective-bar">
-          <span>切换图谱起点视角：</span>
+          <span>切换查看账号</span>
           <button
             v-for="u in sampleUsers"
             :key="u.id"
@@ -221,8 +216,8 @@ onMounted(() => {
         <!-- Second-Degree Follows -->
         <div class="graph-col">
           <div class="sub-head">
-            <h3><AppIcon name="network" :size="16" />可能认识的创作者（二度关注）</h3>
-            <span>好友关注的人 · 深度 depth = 2</span>
+            <h3><AppIcon name="network" :size="16" />可能认识的创作者</h3>
+            <span>由当前账号关注的人推荐。</span>
           </div>
 
           <div v-if="secondDegree.length" class="rec-cards">
@@ -236,7 +231,7 @@ onMounted(() => {
                   <router-link :to="`/users/${get(item, 'userId', 'user_id')}`" class="rec-name">
                     {{ item.nickname }}
                   </router-link>
-                  <span class="path-badge">{{ get(item, 'reachPaths', 'reach_paths') }} 条关注链可达</span>
+                  <span class="path-badge">{{ get(item, 'reachPaths', 'reach_paths') }} 位已关注的创作者也关注了此人</span>
                 </div>
                 <p class="bridge-line">
                   经由 <b>{{ get(item, 'bridgeNames', 'bridge_names') }}</b> 关注 ·
@@ -260,15 +255,15 @@ onMounted(() => {
           <EmptyState
             v-else
             icon="users"
-            title="暂无二度关注节点"
-            description="该账号尚未关注他人，或其好友关注的对象均已被直接关注。可点击右上角切换其他创作者视角体验。" />
+            title="暂无创作者推荐"
+            description="可以在右上角切换账号，查看其他创作者的推荐。" />
         </div>
 
         <!-- Common Follows -->
         <div class="graph-col">
           <div class="sub-head">
             <h3><AppIcon name="users" :size="16" />品味相似的同好（共同关注交集）</h3>
-            <span>CTE 关注集合自连接求交</span>
+            <span>与当前账号有共同关注的用户。</span>
           </div>
 
           <div v-if="commonFollows.length" class="rec-cards">
@@ -308,10 +303,9 @@ onMounted(() => {
       <section class="panel top3-panel">
         <div class="panel-head">
           <div>
-            <h2>频道分区热门 Top 3 排行榜</h2>
-            <p>基于 <code>ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY play_count DESC, id ASC)</code></p>
+            <h2>各频道热门作品前三名</h2>
+            <p>按播放量从高到低排列。</p>
           </div>
-          <span class="sql-chip">ROW_NUMBER() OVER</span>
         </div>
 
         <div class="cat-filter-strip">
@@ -319,7 +313,7 @@ onMounted(() => {
             type="button"
             :class="{ active: !selectedCategory }"
             @click="selectedCategory = undefined">
-            全部分区精选
+            全部频道
           </button>
           <button
             v-for="cat in categoryShare"
@@ -352,7 +346,7 @@ onMounted(() => {
             </div>
           </router-link>
         </div>
-        <EmptyState v-else icon="video" title="该分区暂无公开作品" />
+        <EmptyState v-else icon="video" title="该频道暂无公开作品" />
       </section>
 
       <div class="side-tables">
@@ -360,7 +354,7 @@ onMounted(() => {
           <div class="panel-head compact">
             <div>
               <h2>近 7 天高频活跃观众</h2>
-              <p><code>HAVING COUNT(DISTINCT DATE(started_at)) &gt;= 3</code></p>
+              <p>至少在 3 个不同日期观看过视频。</p>
             </div>
           </div>
           <div v-if="loyalViewers.length" class="mini-rows">
@@ -383,8 +377,8 @@ onMounted(() => {
         <section class="panel compact-panel">
           <div class="panel-head compact">
             <div>
-              <h2>创作者产出与播放汇总</h2>
-              <p>含已逻辑删除作品留存统计核验</p>
+              <h2>创作者作品与播放量</h2>
+              <p>包含已删除作品的历史数据</p>
             </div>
           </div>
           <div class="mini-rows">
@@ -503,19 +497,6 @@ onMounted(() => {
   background: var(--surface-subtle);
   color: var(--text-secondary);
   font-size: 11px;
-}
-.sql-chip {
-  flex: none;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-}
-.sql-chip.accent {
-  background: var(--brand-soft);
-  color: var(--brand-deep);
 }
 
 /* Social Graph Lab */

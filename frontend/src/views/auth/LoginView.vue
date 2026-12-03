@@ -61,19 +61,12 @@ async function submit() {
         <div class="visual-overlay">
           <span class="visual-brand">
             <AppIcon name="sparkles" :size="15" />
-            MySQL 8.0 短视频数据管理平台
+            短视频创作与分享平台
           </span>
 
           <div class="visual-copy">
             <h1>让每一次播放与互动，都有迹可循</h1>
-            <p>支持多分区视频浏览、悬停预览、状态与事件双轨记录、全局行为审计及多维指标实时核验。</p>
-          </div>
-
-          <div class="visual-metrics" aria-hidden="true">
-            <span>8 大内容分区</span>
-            <span>状态/事件双轨表</span>
-            <span>触发器状态审计</span>
-            <span>幂等防重计数</span>
+            <p>发现感兴趣的视频，关注喜欢的创作者，也可以发布自己的作品。</p>
           </div>
         </div>
       </section>
@@ -81,7 +74,7 @@ async function submit() {
       <section class="auth-form-panel">
         <div class="form-copy">
           <h2>{{ mode === 'login' ? '欢迎登录光流' : '注册创作者账号' }}</h2>
-          <p>{{ mode === 'login' ? '登录即可发布短视频、参与互动并追溯历史明细。' : '同一账号兼具观看互动与作品发布能力。' }}</p>
+          <p>{{ mode === 'login' ? '登录即可发布短视频、参与互动并查看历史记录。' : '注册后即可观看视频、参与互动和发布作品。' }}</p>
         </div>
 
         <el-segmented
@@ -233,16 +226,6 @@ async function submit() {
   font-size: 14px;
   line-height: 1.75;
 }
-.visual-metrics { display: flex; flex-wrap: wrap; gap: 8px; }
-.visual-metrics span {
-  padding: 6px 12px;
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 10%);
-  font-size: 12px;
-  font-weight: 500;
-}
-
 .auth-form-panel { padding: 38px 38px 32px; }
 .form-copy h2 {
   margin: 0;

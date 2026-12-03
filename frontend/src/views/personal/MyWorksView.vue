@@ -66,7 +66,7 @@ async function save() {
 }
 
 async function remove(row: DataRow) {
-  await ElMessageBox.confirm(`确认删除“${row.title}”？删除采用逻辑删除，历史行为与审计记录将完整保留。`, '逻辑删除作品', {
+  await ElMessageBox.confirm(`确认删除“${row.title}”？删除后作品将停止公开，且无法恢复。已有互动记录会保留。`, '删除作品', {
     confirmButtonText: '确认删除',
     cancelButtonText: '取消',
     type: 'warning'
@@ -74,7 +74,7 @@ async function remove(row: DataRow) {
   deletingId.value = row.id
   try {
     await http.delete(`/videos/${row.id}`)
-    ElMessage.success('作品已逻辑删除')
+    ElMessage.success('作品已删除')
     await load()
   } finally {
     deletingId.value = null
@@ -92,7 +92,7 @@ onMounted(async () => {
     <PageHeader
       title="作品管理工作台"
       badge="Creator Studio"
-      subtitle="维护作品标题、简介与频道分类；删除采用逻辑删除并自动触发数据库状态审计。">
+      subtitle="编辑作品信息，或查看作品的状态记录。">
       <router-link to="/upload">
         <el-button type="primary"><AppIcon name="plus" :size="15" />发布新作品</el-button>
       </router-link>
@@ -105,11 +105,11 @@ onMounted(async () => {
       </div>
       <div class="kpi-tile emerald">
         <span class="tile-icon"><AppIcon name="check" :size="24" /></span>
-        <div><b>{{ publishedCount }}</b><span>公开发布中</span></div>
+        <div><b>{{ publishedCount }}</b><span>已发布</span></div>
       </div>
       <div class="kpi-tile amber">
         <span class="tile-icon"><AppIcon name="trash" :size="24" /></span>
-        <div><b>{{ deletedCount }}</b><span>已逻辑删除</span></div>
+        <div><b>{{ deletedCount }}</b><span>已删除</span></div>
       </div>
       <div class="kpi-tile blue">
         <span class="tile-icon"><AppIcon name="eye" :size="24" /></span>
@@ -153,7 +153,7 @@ onMounted(async () => {
                   {{ scope.row.title }}
                 </router-link>
                 <span v-else class="work-deleted-title">{{ scope.row.title }}</span>
-                <small>ID #{{ scope.row.id }} · {{ scope.row.categoryName || scope.row.category_name || '未分类' }}</small>
+                <small>编号 {{ scope.row.id }} · {{ scope.row.categoryName || scope.row.category_name || '未分类' }}</small>
               </div>
             </div>
           </template>
@@ -179,7 +179,7 @@ onMounted(async () => {
         </el-table-column>
         <el-table-column label="操作" width="225" align="right">
           <template #default="scope">
-            <el-button size="small" @click="openAudit(scope.row.id)">审计</el-button>
+            <el-button size="small" @click="openAudit(scope.row.id)">状态记录</el-button>
             <el-button size="small" :disabled="scope.row.status !== 'PUBLISHED'" @click="edit(scope.row)">编辑</el-button>
             <el-button
               size="small"
@@ -211,7 +211,7 @@ onMounted(async () => {
           <h3>{{ row.title }}</h3>
           <p>{{ fmt(row.publishedAt || row.published_at) }} · 播放 {{ row.playCount ?? row.play_count ?? 0 }}</p>
           <div class="work-actions">
-            <el-button size="small" @click="openAudit(row.id)">审计</el-button>
+            <el-button size="small" @click="openAudit(row.id)">状态记录</el-button>
             <el-button size="small" :disabled="row.status !== 'PUBLISHED'" @click="edit(row)">编辑</el-button>
             <el-button
               size="small"

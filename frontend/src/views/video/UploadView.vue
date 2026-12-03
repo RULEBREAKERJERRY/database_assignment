@@ -27,7 +27,7 @@ const canSubmit = computed(() => Boolean(file.value && form.title.trim() && form
 function chooseFile(selected?: File) {
   if (!selected) return
   if (!selected.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v)$/i.test(selected.name)) {
-    ElMessage.warning('请选择合法的视频文件')
+    ElMessage.warning('请选择受支持的视频文件')
     return
   }
   if (objectUrl) URL.revokeObjectURL(objectUrl)
@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
     <PageHeader
       title="投稿中心 · 发布新作品"
       badge="Upload Studio"
-      subtitle="选择本地 MP4 / WebM 视频并补充元数据，提交后文件保存至本地媒体库、相对路径写入数据库。" />
+      subtitle="选择视频，填写作品信息后发布。" />
 
     <div class="upload-layout">
       <section class="media-column">
@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
           <input type="file" accept="video/*" @change="chooseFile(($event.target as HTMLInputElement).files?.[0])" />
           <span class="drop-icon"><AppIcon name="upload" :size="30" /></span>
           <strong>拖拽视频文件到此处，或点击选择</strong>
-          <small>支持 MP4、WebM、MOV 格式 · 单文件最大 200 MB · 可直接选用 storage/videos 下的分类素材</small>
+          <small>支持 MP4、WebM、MOV 格式 · 单文件最大 200 MB</small>
           <span class="choose-pill">选择本地视频</span>
         </label>
 
@@ -111,27 +111,27 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="panel checklist-panel">
-          <h3>发布准备度检查</h3>
+          <h3>发布前检查</h3>
           <div class="check-grid">
             <div class="check-item" :class="{ done: Boolean(file) }">
               <span><AppIcon name="check" :size="14" /></span>
               <div>
-                <strong>视频文件就绪</strong>
-                <small>{{ file ? '已装载本地预览' : '等待选择视频文件' }}</small>
+                <strong>视频文件</strong>
+                <small>{{ file ? '已选择视频' : '等待选择视频文件' }}</small>
               </div>
             </div>
             <div class="check-item" :class="{ done: Boolean(form.title.trim()) }">
               <span><AppIcon name="check" :size="14" /></span>
               <div>
-                <strong>作品标题非空</strong>
-                <small>受数据库 ck_videos_title 约束</small>
+                <strong>作品标题</strong>
+                <small>{{ form.title.trim() ? '已填写标题' : '请填写标题' }}</small>
               </div>
             </div>
             <div class="check-item" :class="{ done: Boolean(form.categoryId) }">
               <span><AppIcon name="check" :size="14" /></span>
               <div>
-                <strong>所属频道分区</strong>
-                <small>外键关联 video_categories</small>
+                <strong>所属频道</strong>
+                <small>{{ form.categoryId ? '已选择频道' : '请选择频道' }}</small>
               </div>
             </div>
           </div>
@@ -144,7 +144,7 @@ onBeforeUnmount(() => {
             <el-input v-model="form.title" maxlength="120" show-word-limit placeholder="给作品起一个清晰吸睛的标题" />
           </el-form-item>
 
-          <el-form-item label="选择频道分区" required>
+          <el-form-item label="选择频道" required>
             <div class="category-pills">
               <button
                 v-for="cat in categories"
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
 
           <div v-if="busy" class="upload-progress">
             <el-progress :percentage="progress" :stroke-width="8" />
-            <span>正在上传并写入数据库，请稍候…</span>
+            <span>正在上传视频，请稍候…</span>
           </div>
 
           <el-button class="submit-button" type="primary" native-type="submit" :loading="busy" :disabled="!canSubmit">

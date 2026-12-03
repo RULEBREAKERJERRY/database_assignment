@@ -39,51 +39,40 @@ watch(
 <template>
   <el-drawer
     :model-value="modelValue"
-    title="作品状态触发器审计轨迹"
+    title="作品状态记录"
     size="460px"
     @update:model-value="emit('update:modelValue', $event)">
     <div v-loading="loading" class="audit-drawer">
       <template v-if="detail">
         <div class="video-summary-card">
           <div class="summary-top">
-            <span class="vid-chip">VID #{{ detail.videoId }}</span>
+            <span class="vid-chip">作品编号 {{ detail.videoId }}</span>
             <span class="state-chip" :class="detail.status === 'PUBLISHED' ? 'pub' : 'del'">
-              {{ detail.status === 'PUBLISHED' ? 'PUBLISHED · 公开中' : 'DELETED · 已逻辑删除' }}
+              {{ detail.status === 'PUBLISHED' ? '公开中' : '已删除' }}
             </span>
           </div>
           <h3>{{ detail.title }}</h3>
           <p>首次发布时间：{{ fmt(detail.publishedAt) }}</p>
         </div>
 
-        <div class="trigger-banner">
-          <AppIcon name="shield" :size="17" />
-          <div>
-            <strong>数据库双触发器保护机制</strong>
-            <p>
-              <code>AFTER UPDATE (trg_videos_audit_status)</code> 自动捕获状态迁移写入旁路表；
-              <code>BEFORE UPDATE (trg_videos_prevent_restore)</code> 强制拦截逻辑删除作品恢复。
-            </p>
-          </div>
-        </div>
-
         <div class="timeline-section">
-          <h4>状态迁移时间线（共 {{ (detail.audits || []).length }} 条触发器审计）</h4>
+          <h4>状态变更（共 {{ (detail.audits || []).length }} 条记录）</h4>
 
           <div class="timeline-list">
             <div v-for="item in detail.audits" :key="item.id" class="timeline-node danger">
               <span class="node-dot" />
               <div class="node-card">
                 <div class="node-head">
-                  <strong>审计 #{{ item.id }} · {{ item.action }}</strong>
+                  <strong>{{ item.action === 'DELETE' ? '删除作品' : '发布作品' }}</strong>
                   <time>{{ fmt(item.changedAt || item.changed_at) }}</time>
                 </div>
                 <div class="state-flow">
-                  <span class="old">{{ item.oldStatus || item.old_status }}</span>
+                  <span class="old">{{ (item.oldStatus || item.old_status) === 'DELETED' ? '已删除' : '公开中' }}</span>
                   <AppIcon name="arrow-right" :size="13" />
-                  <span class="new">{{ item.newStatus || item.new_status }}</span>
+                  <span class="new">{{ (item.newStatus || item.new_status) === 'DELETED' ? '已删除' : '公开中' }}</span>
                 </div>
                 <small v-if="item.newDeletedAt || item.new_deleted_at">
-                  记录删除时间戳：{{ fmt(item.newDeletedAt || item.new_deleted_at) }}
+                  删除时间：{{ fmt(item.newDeletedAt || item.new_deleted_at) }}
                 </small>
               </div>
             </div>
@@ -93,16 +82,15 @@ watch(
               <span class="node-dot" />
               <div class="node-card">
                 <div class="node-head">
-                  <strong>初始上传发布（INSERT）</strong>
+                  <strong>首次发布</strong>
                   <time>{{ fmt(detail.publishedAt) }}</time>
                 </div>
-                <small>作品首次入库，初始状态为 <code>PUBLISHED</code>（仅标题/简介修改不产生噪声审计）。</small>
               </div>
             </div>
           </div>
         </div>
       </template>
-      <EmptyState v-else-if="!loading" icon="shield" title="无法读取审计轨迹" />
+      <EmptyState v-else-if="!loading" icon="shield" title="无法读取作品状态记录" />
     </div>
   </el-drawer>
 </template>
@@ -153,25 +141,6 @@ watch(
   color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-}
-
-.trigger-banner {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid #bbf7d0;
-  border-radius: var(--radius-card);
-  background: #f0fdf4;
-  color: #166534;
-}
-.trigger-banner strong { display: block; font-size: 13px; }
-.trigger-banner p { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: #15803d; }
-.trigger-banner code {
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: rgb(255 255 255 / 80%);
-  font-size: 11px;
 }
 
 .timeline-section h4 {

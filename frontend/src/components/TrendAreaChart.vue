@@ -89,11 +89,11 @@ const activePoint = computed(() =>
   <div class="trend-chart-wrap" @mouseleave="hoverIndex = null">
     <div class="chart-legend">
       <span><i class="dot coral" />每日播放次数</span>
-      <span><i class="dot cyan" />去重观看人数</span>
+      <span><i class="dot cyan" />观看人数</span>
     </div>
 
     <div class="svg-stage">
-      <svg :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="每日播放量与去重观看人数趋势图">
+      <svg :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="每日播放量与观看人数趋势图">
         <defs>
           <linearGradient id="playAreaGrad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#fb5678" stop-opacity="0.28" />
@@ -197,7 +197,7 @@ const activePoint = computed(() =>
         :style="{ left: `${Math.min(82, Math.max(12, (activePoint.x / W) * 100))}%` }">
         <strong>{{ activePoint.fullDate }}</strong>
         <div><i class="dot coral" />播放次数：<b>{{ activePoint.plays }}</b></div>
-        <div><i class="dot cyan" />去重观众：<b>{{ activePoint.viewers }}</b></div>
+        <div><i class="dot cyan" />观看人数：<b>{{ activePoint.viewers }}</b></div>
       </div>
     </div>
   </div>

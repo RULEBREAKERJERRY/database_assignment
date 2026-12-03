@@ -31,7 +31,7 @@ interface NavItem {
 
 const discoverLinks: NavItem[] = [
   { to: '/', label: '发现广场', icon: 'compass' },
-  { to: '/analytics', label: '数据洞察', icon: 'chart', badge: 'SQL' }
+  { to: '/analytics', label: '数据洞察', icon: 'chart' }
 ]
 
 const studioLinks = computed<NavItem[]>(() => [
@@ -43,7 +43,7 @@ const dataLinks = computed<NavItem[]>(() => [
   { to: '/center', label: '个人中心', icon: 'user', authOnly: true },
   {
     to: '/behaviors',
-    label: auth.isAdmin ? '全局行为审计' : '行为明细追溯',
+    label: auth.isAdmin ? '全平台行为记录' : '行为记录',
     icon: 'activity',
     authOnly: true,
     badge: auth.isAdmin ? 'ADMIN' : undefined
@@ -183,7 +183,7 @@ function logout() {
           <input
             v-model="globalKeyword"
             aria-label="全站搜索视频标题"
-            placeholder="搜索感兴趣的短视频标题，回车直达…" />
+            placeholder="搜索视频标题" />
           <button
             v-if="globalKeyword"
             type="button"
@@ -252,7 +252,6 @@ function logout() {
 
       <footer class="workspace-footer">
         <span>光流 LightStream · 短视频数据管理系统</span>
-        <span>MySQL 8.0 · Spring Boot · Vue 3</span>
       </footer>
     </div>
   </div>

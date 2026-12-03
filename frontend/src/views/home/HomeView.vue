@@ -236,7 +236,7 @@ onMounted(async () => {
             <span class="kpi-icon"><AppIcon name="compass" :size="17" /></span>
             <div>
               <b>{{ categories.length }}</b>
-              <span>频道分区</span>
+              <span>频道</span>
             </div>
           </div>
           <div class="mini-kpi emerald">
@@ -271,17 +271,17 @@ onMounted(async () => {
     </section>
 
     <!-- Second-Degree Creator Discovery Strip (WITH RECURSIVE) -->
-    <section v-if="showHero && secondDegreeCreators.length" class="rec-strip" aria-label="二度关注推荐">
+    <section v-if="showHero && secondDegreeCreators.length" class="rec-strip" aria-label="创作者推荐">
       <div class="rec-strip-head">
         <div class="rec-strip-title">
           <AppIcon name="network" :size="16" />
           <strong>可能认识的创作者</strong>
           <span v-if="recPerspective">
-            基于 {{ recPerspective.nickname }} 的二度关注链（<code>WITH RECURSIVE</code>）
+            来自 {{ recPerspective.nickname }} 关注的人所关注的创作者
           </span>
         </div>
         <router-link to="/analytics" class="rec-more">
-          社交图谱实验室 <AppIcon name="arrow-right" :size="13" />
+          查看创作者推荐 <AppIcon name="arrow-right" :size="13" />
         </router-link>
       </div>
 
@@ -375,7 +375,7 @@ onMounted(async () => {
       <EmptyState
         v-else-if="!loading"
         title="没有找到符合条件的作品"
-        description="尝试更换搜索关键词、频道分区或创作者筛选条件。">
+        description="尝试更换搜索关键词、频道或创作者筛选条件。">
         <el-button v-if="hasActiveFilter" type="primary" plain @click="clearAllFilters">
           重置筛选条件
         </el-button>

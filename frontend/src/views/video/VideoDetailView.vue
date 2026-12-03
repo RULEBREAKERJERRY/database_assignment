@@ -222,7 +222,7 @@ watch(videoId, () => {
           <h1>{{ video.title || '加载中…' }}</h1>
           <div class="telemetry-strip">
             <span><AppIcon name="eye" :size="15" />{{ value('playCount', 'play_count') }} 次播放</span>
-            <span><AppIcon name="users" :size="15" />{{ value('uniqueViewerCount', 'unique_viewer_count') }} 去重观众</span>
+            <span><AppIcon name="users" :size="15" />{{ value('uniqueViewerCount', 'unique_viewer_count') }} 观看人数</span>
             <span><AppIcon name="comment" :size="15" />{{ value('validCommentCount', 'valid_comment_count') }} 条评论</span>
             <time v-if="publishedAt"><AppIcon name="clock" :size="15" />{{ publishedAt }}</time>
           </div>
@@ -274,10 +274,6 @@ watch(videoId, () => {
             </button>
           </div>
 
-          <span class="audit-hint">
-            <AppIcon name="shield" :size="14" />
-            双轨状态记录 · 实时聚合核验
-          </span>
         </div>
 
         <div class="description-box">
@@ -551,15 +547,6 @@ video {
   box-shadow: 0 6px 14px rgb(245 158 11 / 26%);
 }
 .action-pill:disabled { cursor: wait; opacity: 0.65; }
-
-.audit-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted-light);
-  font-size: 12px;
-}
-.audit-hint :deep(svg) { color: var(--success); }
 
 .description-box {
   margin: 14px 0 18px;
