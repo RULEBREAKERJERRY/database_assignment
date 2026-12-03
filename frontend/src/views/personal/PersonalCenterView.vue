@@ -135,10 +135,10 @@ onMounted(async () => {
         class="metric-card"
         :class="[item.tone, { selected: active === item.tab }]"
         @click="switchMetricTab(item.tab)">
-        <span class="metric-icon"><AppIcon :name="item.icon" :size="18" /></span>
+        <span class="metric-icon"><AppIcon :name="item.icon" :size="24" /></span>
         <div>
           <b>{{ item.count }}</b>
-          <span>{{ item.label }}</span>
+          <span class="metric-label">{{ item.label }}</span>
         </div>
       </button>
     </div>
@@ -292,7 +292,7 @@ onMounted(async () => {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.metric-card span {
+.metric-label {
   display: block;
   margin-top: 3px;
   color: var(--muted);
