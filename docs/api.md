@@ -16,7 +16,7 @@ Idempotency-Key: <UUID>
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
-| POST | `/api/auth/register` | 注册并登录 |
+| POST | `/api/auth/register` | 用 `username`、`password` 和可选的 `bio` 注册并登录，初始昵称取账号名 |
 | POST | `/api/auth/login` | 登录 |
 | GET | `/api/auth/me` | 当前用户资料 |
 | PUT | `/api/me/profile` | 修改昵称和简介 |

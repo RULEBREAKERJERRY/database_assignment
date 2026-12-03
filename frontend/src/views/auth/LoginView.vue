@@ -10,23 +10,10 @@ import samplePoster from '../../assets/sample-video-poster.webp'
 
 const mode = ref<'login' | 'register'>('login')
 const busy = ref(false)
-const form = reactive({ username: '', password: '', nickname: '', bio: '' })
+const form = reactive({ username: '', password: '', bio: '' })
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
-
-const demoAccounts = [
-  { username: 'Tom', label: 'Tom · 创作者' },
-  { username: 'Jerry', label: 'Jerry · 互动者' },
-  { username: 'preview_lin', label: '林岚 · 美食/音乐' },
-  { username: 'admin', label: 'admin · 平台管理员' }
-]
-
-function fillDemo(username: string) {
-  mode.value = 'login'
-  form.username = username
-  form.password = 'password'
-}
 
 async function submit() {
   busy.value = true
@@ -76,21 +63,15 @@ async function submit() {
       </section>
 
       <section class="auth-form-panel">
-        <div class="form-copy">
-          <h2>{{ mode === 'login' ? '欢迎登录光流' : '注册创作者账号' }}</h2>
-          <p>{{ mode === 'login' ? '登录即可发布短视频、参与互动并查看历史记录。' : '注册后即可观看视频、参与互动和发布作品。' }}</p>
-        </div>
+        <h2>{{ mode === 'login' ? '欢迎登录光流' : '欢迎注册光流' }}</h2>
 
         <el-segmented
           v-model="mode"
           :options="[{ label: '账号登录', value: 'login' }, { label: '新用户注册', value: 'register' }]" />
 
         <el-form label-position="top" @submit.prevent="submit">
-          <el-form-item label="登录账号">
-            <el-input v-model="form.username" maxlength="50" placeholder="请输入用户名" />
-          </el-form-item>
-          <el-form-item v-if="mode === 'register'" label="公开昵称">
-            <el-input v-model="form.nickname" maxlength="50" placeholder="展示在主页和评论区的昵称" />
+          <el-form-item :label="mode === 'login' ? '登录账号' : '注册账号'">
+            <el-input v-model="form.username" maxlength="50" placeholder="请输入用户名" autocomplete="username" />
           </el-form-item>
           <el-form-item label="登录密码">
             <el-input v-model="form.password" type="password" show-password placeholder="请输入密码" />
@@ -102,22 +83,6 @@ async function submit() {
             {{ mode === 'login' ? '立即登录' : '注册并自动登录' }}
           </el-button>
         </el-form>
-
-        <div class="demo-account">
-          <div class="demo-head">
-            <span>课程演示快捷填入（点击即填，密码均为 <code>password</code>）</span>
-          </div>
-          <div class="demo-chips">
-            <button
-              v-for="acct in demoAccounts"
-              :key="acct.username"
-              type="button"
-              :class="{ active: form.username === acct.username }"
-              @click="fillDemo(acct.username)">
-              {{ acct.label }}
-            </button>
-          </div>
-        </div>
       </section>
     </div>
   </div>
@@ -238,19 +203,16 @@ async function submit() {
   font-size: 14px;
   line-height: 1.75;
 }
-.auth-form-panel { padding: 38px 38px 32px; }
-.form-copy h2 {
-  margin: 0;
+.auth-form-panel {
+  align-self: center;
+  padding: 38px 38px 32px;
+}
+.auth-form-panel h2 {
+  margin: 0 0 22px;
   color: var(--text);
   font-size: 26px;
   font-weight: 750;
   letter-spacing: -0.025em;
-}
-.form-copy p {
-  margin: 8px 0 22px;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.6;
 }
 .el-segmented {
   width: 100%;
@@ -263,48 +225,6 @@ async function submit() {
   width: 100%;
   height: 40px;
   margin-top: 6px;
-}
-
-.demo-account {
-  margin-top: 24px;
-  padding: 13px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface-subtle);
-}
-.demo-head {
-  margin-bottom: 9px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.demo-head code {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--surface);
-  color: var(--brand-deep);
-  font-weight: 700;
-}
-.demo-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.demo-chips button {
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-secondary);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-}
-.demo-chips button:hover,
-.demo-chips button.active {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-deep);
 }
 
 @media (max-width: 880px) {

@@ -9,21 +9,21 @@ ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order);
 
 -- 2. 测试账号与演示创作者（密码均为 password，仅供本地课程演示）
 INSERT INTO users(username, password_hash, nickname, bio, role) VALUES
-('admin',        '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '平台管理员', '课程设计管理员账号',                 'ADMIN'),
-('Tom',          '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', 'Tom',        '喜欢旅行和摄影',                     'USER'),
-('Jerry',        '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', 'Jerry',      '科技区创作者',                       'USER'),
-('preview_lin',  '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '林岚',       '演示作者 · 记录花园里的光线与颜色', 'USER'),
-('preview_song', '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '宋野',       '演示作者 · 用短片写下旅途观察',     'USER'),
-('preview_su',   '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '苏黎',       '演示作者 · 分享微距观察和影像笔记', 'USER'),
-('preview_gu',   '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '顾舟',       '演示作者 · 研究对焦与画面构图',     'USER')
+('光流值班员', '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '光流值班员', '课程设计管理员账号',                 'ADMIN'),
+('今天也在拍', '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '今天也在拍', '喜欢旅行和摄影',                     'USER'),
+('像素罐头',   '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '像素罐头',   '科技区创作者',                       'USER'),
+('林岚',       '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '林岚',       '演示作者 · 记录花园里的光线与颜色', 'USER'),
+('晚风散步',   '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '晚风散步',   '演示作者 · 用短片写下旅途观察',     'USER'),
+('好奇补给站', '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '好奇补给站', '演示作者 · 分享微距观察和影像笔记', 'USER'),
+('顾舟',       '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '顾舟',       '演示作者 · 研究对焦与画面构图',     'USER')
 ON DUPLICATE KEY UPDATE nickname = VALUES(nickname), bio = VALUES(bio), role = VALUES(role);
 
-SET @tom_id   = (SELECT id FROM users WHERE username = 'Tom');
-SET @jerry_id = (SELECT id FROM users WHERE username = 'Jerry');
-SET @lin_id   = (SELECT id FROM users WHERE username = 'preview_lin');
-SET @song_id  = (SELECT id FROM users WHERE username = 'preview_song');
-SET @su_id    = (SELECT id FROM users WHERE username = 'preview_su');
-SET @gu_id    = (SELECT id FROM users WHERE username = 'preview_gu');
+SET @tom_id   = (SELECT id FROM users WHERE username = '今天也在拍');
+SET @jerry_id = (SELECT id FROM users WHERE username = '像素罐头');
+SET @lin_id   = (SELECT id FROM users WHERE username = '林岚');
+SET @song_id  = (SELECT id FROM users WHERE username = '晚风散步');
+SET @su_id    = (SELECT id FROM users WHERE username = '好奇补给站');
+SET @gu_id    = (SELECT id FROM users WHERE username = '顾舟');
 
 SET @cat_life      = (SELECT id FROM video_categories WHERE name = '生活');
 SET @cat_food      = (SELECT id FROM video_categories WHERE name = '美食');

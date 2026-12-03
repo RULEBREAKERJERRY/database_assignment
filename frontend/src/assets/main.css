@@ -516,20 +516,6 @@ img, video { max-width: 100%; }
   min-width: 0;
 }
 
-.workspace-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 20px;
-  max-width: calc(var(--content-width) + (2 * var(--page-gutter)));
-  width: 100%;
-  margin: 0 auto;
-  padding: 20px var(--page-gutter) 28px;
-  border-top: 1px solid var(--line);
-  color: var(--muted-light);
-  font-size: 12px;
-}
-
 /* ================= Shared Page & Panel Primitives ================= */
 .page {
   max-width: calc(var(--content-width) + (2 * var(--page-gutter)));

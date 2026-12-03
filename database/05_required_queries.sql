@@ -1,7 +1,8 @@
+SET NAMES utf8mb4;
 USE short_video;
 
 -- 参数示例；实际运行时可按需修改。
-SET @user_id = (SELECT id FROM users WHERE username = 'Jerry');
+SET @user_id = (SELECT id FROM users WHERE username = '像素罐头');
 SET @video_id = (SELECT video_id FROM play_records WHERE request_id = 'seed-play-1');
 SET @start_time = DATE_SUB(NOW(), INTERVAL 30 DAY);
 SET @end_time = NOW();

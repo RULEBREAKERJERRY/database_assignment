@@ -87,13 +87,13 @@ function logout() {
   <div v-else class="workspace-shell" :class="{ 'is-collapsed': collapsed }">
     <aside class="app-sidebar" aria-label="侧边主导航">
       <div class="sidebar-brand">
-        <router-link to="/" class="brand">
+        <router-link to="/" class="brand" aria-label="光流 LightStream">
           <span class="brand-mark" aria-hidden="true">
             <AppIcon name="play" :size="15" />
           </span>
           <div v-show="!collapsed" class="brand-copy">
             <strong>光流</strong>
-            <span>短视频数据平台</span>
+            <span>LightStream</span>
           </div>
         </router-link>
       </div>
@@ -251,10 +251,6 @@ function logout() {
       <main class="workspace-content">
         <router-view />
       </main>
-
-      <footer class="workspace-footer">
-        <span>光流 LightStream · 短视频数据管理系统</span>
-      </footer>
     </div>
   </div>
 </template>

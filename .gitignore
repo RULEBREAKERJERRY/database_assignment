@@ -20,4 +20,3 @@ storage/videos/*
 
 # 本地独立实验环境（MySQL 8.0.40 免安装包、数据目录、venv、浏览器验证脚本），不入库
 .local/
-.workbuddy-ai/

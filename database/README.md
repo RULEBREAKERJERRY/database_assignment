@@ -23,11 +23,12 @@
 | 15 | `15_rename_demo_users.sql` | 将已有演示账号原地改名为 Tom、Jerry，保留账号 ID 和历史记录 | 01 |
 | 16 | `16_comment_idempotency.sql` | 为已有数据库增加评论请求去重键 | 01 |
 | 17 | `17_video_covers.sql` | 为已有数据库增加可选视频封面 | 01 |
+| 18 | `18_refresh_demo_usernames.sql` | 将已有的 7 个演示账号更新为新版账号名和同名昵称 | 01、15 |
 
 两种执行方式：
 
 ```bash
-# 建结构并执行基础演示（01—06、10、11、13—15）
+# 建结构并执行基础演示（01—06、10、11、13—16、18）
 ./scripts/init-database.sh
 
 # 连造数与性能/高级查询一起跑（再加 07、08、09、12）
@@ -36,7 +37,7 @@
 
 Docker Compose 首次创建数据卷时执行 `01`—`04` 和 `10`。已有库可按[快速启动](../README.md#快速启动)单独运行 `10_triggers.sql` 补齐审计结构。
 
-已有库可按同一启动说明单独执行 `15_rename_demo_users.sql` 更新演示账号。若 Tom 或 Jerry 已被其他账号占用，唯一约束会拒绝改名并保留原数据。
+已有库可按同一启动说明依次执行 `15_rename_demo_users.sql` 和 `18_refresh_demo_usernames.sql` 更新演示账号。目标账号名若已被占用，唯一约束会拒绝该次更新。
 
 已有数据库升级到支持评论去重的后端前，在 MySQL 客户端执行 `16_comment_idempotency.sql`。脚本支持重复执行，保留已有评论及其编号。
 

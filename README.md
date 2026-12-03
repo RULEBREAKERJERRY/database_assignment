@@ -32,10 +32,11 @@ docker compose up -d --wait mysql
 
 MySQL 首次创建数据卷时会自动执行 `01_schema.sql` 至 `04_seed.sql` 和 `10_triggers.sql`，包括视频审计表及触发器。
 
-已有数据卷若仍使用 `alice` 和 `bob`，在数据库启动后执行一次改名脚本。账号 ID、密码和关联记录均会保留。
+已有数据卷可在数据库启动后运行以下脚本，将旧版演示账号更新到下方的名称。账号 ID、密码和关联记录均会保留。
 
 ```bash
 docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < database/15_rename_demo_users.sql
+docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < database/18_refresh_demo_usernames.sql
 ```
 
 已有数据卷可直接补装审计表和触发器，原有数据与审计记录会保留。在仓库根目录运行：
@@ -79,10 +80,9 @@ npm run dev
 
 | 账号 | 昵称 | 身份 |
 |---|---|---|
-| `admin` | 平台管理员 | 管理员 |
-| `Tom` | Tom | 普通用户 |
-| `Jerry` | Jerry | 普通用户 |
-| `preview_lin` / `preview_song` / `preview_su` / `preview_gu` | 林岚 / 宋野 / 苏黎 / 顾舟 | 演示创作者（普通用户） |
+| `光流值班员` | 光流值班员 | 管理员 |
+| `今天也在拍` / `像素罐头` | 今天也在拍 / 像素罐头 | 普通用户 |
+| `林岚` / `晚风散步` / `好奇补给站` / `顾舟` | 林岚 / 晚风散步 / 好奇补给站 / 顾舟 | 演示创作者（普通用户） |
 
 这些账号仅供本地课程演示，正式部署前必须修改密码与 JWT 密钥。
 
@@ -93,7 +93,7 @@ npm run dev
 脚本用途与执行顺序见 [database/README.md](database/README.md)。一次性跑完全部脚本：
 
 ```bash
-./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11、13—15）
+./scripts/init-database.sh          # 结构 + 种子 + 演示（01—06、10、11、13—16、18）
 ./scripts/init-database.sh --perf   # 追加造数与性能/高级查询（07、08、09、12）
 ```
 

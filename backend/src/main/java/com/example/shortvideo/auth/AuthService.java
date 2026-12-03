@@ -27,13 +27,14 @@ public class AuthService {
     }
 
     public AuthDtos.LoginResponse register(AuthDtos.RegisterRequest request) {
-        if (userMapper.findByUsername(request.getUsername().trim()) != null) {
+        String username = request.getUsername();
+        if (userMapper.findByUsername(username) != null) {
             throw BusinessException.badRequest("账号已存在");
         }
         User user = new User();
-        user.setUsername(request.getUsername().trim());
+        user.setUsername(username);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setNickname(request.getNickname().trim());
+        user.setNickname(username);
         user.setBio(request.getBio() == null ? "" : request.getBio().trim());
         userMapper.insert(user);
         return loginInternal(user.getUsername(), request.getPassword());

@@ -29,19 +29,20 @@ api() { curl -s -H 'Content-Type: application/json' "$@"; }
 # ---------------------------------------------------------------- 注册与登录
 step "1. 注册两个普通账号"
 RA=$(api -X POST "$BASE/api/auth/register" \
-  -d "{\"username\":\"$A\",\"password\":\"$PASS\",\"nickname\":\"验收用户A\",\"bio\":\"发布者\"}")
+  -d "{\"username\":\"$A\",\"password\":\"$PASS\",\"bio\":\"发布者\"}")
 RB=$(api -X POST "$BASE/api/auth/register" \
-  -d "{\"username\":\"$B\",\"password\":\"$PASS\",\"nickname\":\"验收用户B\",\"bio\":\"互动者\"}")
+  -d "{\"username\":\"$B\",\"password\":\"$PASS\",\"bio\":\"互动者\"}")
 TA=$(echo "$RA" | jq -r '.data.token')
 TB=$(echo "$RB" | jq -r '.data.token')
 IDA=$(echo "$RA" | jq -r '.data.userId')
 IDB=$(echo "$RB" | jq -r '.data.userId')
 echo "  A: id=$IDA  B: id=$IDB"
 check "A 注册返回 token" "true" "$([ -n "$TA" ] && [ "$TA" != null ] && echo true || echo false)"
+check "A 初始昵称与账号名相同" "$A" "$(echo "$RA" | jq -r '.data.nickname')"
 
 # 重复注册应失败
 DUP=$(api -o /dev/null -w '%{http_code}' -X POST "$BASE/api/auth/register" \
-  -d "{\"username\":\"$A\",\"password\":\"$PASS\",\"nickname\":\"重复\"}")
+  -d "{\"username\":\"$A\",\"password\":\"$PASS\"}")
 check "重复账号注册被拒绝(HTTP)" "400" "$DUP"
 
 # ---------------------------------------------------------------- 上传发布
@@ -76,7 +77,7 @@ check "A 的粉丝数" "1" "$(echo "$FL" | jq '.data | length')"
 # ---------------------------------------------------------------- 粉丝/关注列表
 step "3b. 粉丝列表与关注列表字段"
 F0=$(echo "$FL" | jq -r '.data[0] | "\(.nickname)|\(.username)|\(.followed_at != null)"')
-check "粉丝行含昵称/用户名/关注时间" "验收用户B|$B|true" "$F0"
+check "粉丝行含昵称/用户名/关注时间" "$B|$B|true" "$F0"
 FWL=$(api "$BASE/api/users/$IDB/following")
 check "B 的关注列表含 A" "1" "$(echo "$FWL" | jq --argjson a "$IDA" '[.data[] | select(.id==$a)] | length')"
 check "关注行含 followed_at" "true" "$(echo "$FWL" | jq '[.data[] | select(.followed_at != null)] | length > 0')"
@@ -176,7 +177,7 @@ DEL_OTHER=$(api -o /dev/null -w '%{http_code}' -X DELETE "$BASE/api/videos/$VID"
 check "B 删除他人作品被拒绝(HTTP)" "403" "$DEL_OTHER"
 
 ADMIN_TOKEN=$(api -X POST "$BASE/api/auth/login" \
-  -d '{"username":"admin","password":"password"}' | jq -r '.data.token')
+  -d '{"username":"光流值班员","password":"password"}' | jq -r '.data.token')
 ADM=$(api -o /dev/null -w '%{http_code}' "$BASE/api/admin/behaviors?videoId=$VID&size=100" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 check "管理员查询全局行为(HTTP)" "200" "$ADM"
