@@ -51,6 +51,10 @@ async function matchesVideoHeader(selected: File, extension: string) {
 async function chooseFile(selected?: File) {
   if (!selected || busy.value) return
   const currentSelection = ++selectionId
+  if (selected.size > 200 * 1024 * 1024) {
+    ElMessage.warning('视频不能超过 200 MB，请选择较小的文件')
+    return
+  }
   if (/\.avi$/i.test(selected.name) || /^video\/(x-msvideo|avi|msvideo|x-ms-video|vnd\.avi)$/i.test(selected.type)) {
     ElMessage.warning('不支持上传 AVI 视频，请选择 MP4 或 WebM 等受支持的格式')
     return
@@ -58,13 +62,13 @@ async function chooseFile(selected?: File) {
   const dot = selected.name.lastIndexOf('.')
   const extension = dot >= 0 ? selected.name.slice(dot).toLowerCase() : '.mp4'
   if (!/^\.(mp4|webm|mov|m4v|ogg)$/.test(extension)) {
-    ElMessage.warning('请选择受支持的视频文件')
+    ElMessage.warning('此文件格式暂不支持')
     return
   }
   const validHeader = await matchesVideoHeader(selected, extension).catch(() => false)
   if (currentSelection !== selectionId || busy.value) return
   if (!validHeader) {
-    ElMessage.warning('视频文件头与扩展名不匹配，请选择原始视频文件')
+    ElMessage.warning('无法读取此视频，文件可能已损坏或格式不受支持。')
     return
   }
   const replacing = Boolean(file.value)
@@ -173,6 +177,8 @@ async function submit() {
     }))
     ElMessage.success('视频发布成功')
     router.push(`/videos/${id}`)
+  } catch {
+    // The HTTP interceptor reports the error. Keep the draft available for retry.
   } finally {
     busy.value = false
   }

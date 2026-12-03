@@ -61,7 +61,7 @@ public class CommentService {
     @Transactional
     public void delete(Long id) {
         if (commentMapper.softDelete(id, SecurityUtils.currentUserId()) == 0) {
-            throw BusinessException.forbidden("无权删除该评论或评论已删除");
+            throw BusinessException.forbidden("这条评论可能已删除，或当前账号没有删除权限。");
         }
     }
 }

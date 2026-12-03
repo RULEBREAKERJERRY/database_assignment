@@ -6,6 +6,7 @@ import com.example.shortvideo.security.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -33,6 +34,7 @@ import java.util.UUID;
 @Service
 public class VideoService {
     private static final Logger log = LoggerFactory.getLogger(VideoService.class);
+    private static final long MAX_VIDEO_BYTES = 200L * 1024 * 1024;
     private final VideoMapper videoMapper;
 
     public VideoService(VideoMapper videoMapper) {
@@ -62,8 +64,11 @@ public class VideoService {
 
     @Transactional
     public Long upload(String title, String description, Long categoryId, MultipartFile file, MultipartFile cover) {
-        validateMetadata(title, description, categoryId);
         if (file == null || file.isEmpty()) throw BusinessException.badRequest("请选择视频文件");
+        if (file.getSize() > MAX_VIDEO_BYTES) {
+            throw new BusinessException(HttpStatus.PAYLOAD_TOO_LARGE, "视频不能超过 200 MB，请选择较小的文件");
+        }
+        validateMetadata(title, description, categoryId);
         // 浏览器上传通常带 video/* 类型；部分客户端（curl、移动端、某些采集工具）会退化为
         // application/octet-stream，此时以扩展名白名单作为补充判断，避免误拒合法视频。
         String contentType = file.getContentType();
@@ -79,9 +84,9 @@ public class VideoService {
                 || contentType.startsWith("video/")
                 || ("application/octet-stream".equals(contentType) && extensionAllowed);
         if (!contentTypeAllowed) {
-            throw BusinessException.badRequest("只能上传视频文件");
+            throw BusinessException.badRequest("此文件格式暂不支持");
         }
-        if (!extensionAllowed) throw BusinessException.badRequest("不支持此视频文件扩展名");
+        if (!extensionAllowed) throw BusinessException.badRequest("此文件格式暂不支持");
         Long authorId = SecurityUtils.currentUserId();
         BufferedImage coverImage = cover == null ? null : readCover(cover);
         String mediaId = UUID.randomUUID().toString();
@@ -89,12 +94,12 @@ public class VideoService {
         Path directory = Paths.get(videoDirectory).toAbsolutePath().normalize();
         Path target = directory.resolve(storedName).normalize();
         Path coverTarget = coverImage == null ? null : directory.resolve(mediaId + ".jpg");
-        if (!target.startsWith(directory)) throw BusinessException.badRequest("非法文件名");
+        if (!target.startsWith(directory)) throw BusinessException.badRequest("无法保存此文件，请重新选择视频后再试。");
 
         try (BufferedInputStream input = new BufferedInputStream(file.getInputStream())) {
             input.mark(16);
             if (!matchesVideoHeader(input.readNBytes(16), extension, file.getSize())) {
-                throw BusinessException.badRequest("视频文件头与扩展名不匹配，请选择原始视频文件");
+                throw BusinessException.badRequest("无法读取此视频，文件可能已损坏或格式不受支持。");
             }
             input.reset();
             Files.createDirectories(directory);
@@ -198,13 +203,13 @@ public class VideoService {
         video.setCategoryId(categoryId);
         video.setTitle(title.trim());
         video.setDescription(description == null ? "" : description.trim());
-        if (videoMapper.updateOwned(video) == 0) throw BusinessException.forbidden("无权修改该视频或视频已删除");
+        if (videoMapper.updateOwned(video) == 0) throw BusinessException.forbidden("此作品可能已删除，或当前账号没有编辑权限。");
     }
 
     @Transactional
     public void delete(Long id) {
         if (videoMapper.softDeleteOwned(id, SecurityUtils.currentUserId()) == 0) {
-            throw BusinessException.forbidden("无权删除该视频或视频已删除");
+            throw BusinessException.forbidden("此作品可能已删除，或当前账号没有删除权限。");
         }
     }
 

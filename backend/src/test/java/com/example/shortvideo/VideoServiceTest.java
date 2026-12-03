@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,6 +42,19 @@ import static org.mockito.Mockito.when;
 class VideoServiceTest {
     @Mock private VideoMapper videoMapper;
     private VideoService service;
+
+    @Test
+    void rejectsVideoOneByteOverLimitBeforeReadingIt() throws Exception {
+        MockMultipartFile file = spy(sampleVideo());
+        when(file.getSize()).thenReturn(200L * 1024 * 1024 + 1);
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> service.upload("测试", "", 1L, file, null));
+
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, error.getStatus());
+        verify(file, never()).getInputStream();
+        verify(videoMapper, never()).insert(any());
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"plain text file with a fake extension", "RIFF0000AVI LIST", "\u0089PNG\r\n\u001a\n0000IHDR"})
@@ -60,12 +74,13 @@ class VideoServiceTest {
     }
 
     @Test
-    void keepsHeaderWhenSavingWebm(@TempDir Path directory) throws Exception {
+    void acceptsVideoAtSizeLimitAndKeepsItsHeader(@TempDir Path directory) throws Exception {
         ReflectionTestUtils.setField(service, "videoDirectory", directory.toString());
         ReflectionTestUtils.setField(service, "publicPrefix", "/media/videos/");
         when(videoMapper.categoryExists(1L)).thenReturn(1);
         byte[] video = Files.readAllBytes(Path.of("../storage/videos/food-czech-goulash.webm"));
-        MockMultipartFile file = new MockMultipartFile("file", "sample.webm", "video/webm", video);
+        MockMultipartFile file = spy(new MockMultipartFile("file", "sample.webm", "video/webm", video));
+        when(file.getSize()).thenReturn(200L * 1024 * 1024);
 
         service.upload("测试", "", 1L, file, null);
 
@@ -155,6 +170,6 @@ class VideoServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> service.delete(42L));
 
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
-        assertEquals("无权删除该视频或视频已删除", ex.getMessage());
+        assertEquals("此作品可能已删除，或当前账号没有删除权限。", ex.getMessage());
     }
 }

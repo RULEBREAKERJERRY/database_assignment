@@ -298,15 +298,15 @@ onMounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column label="目标作者 / 用户" width="145">
+        <el-table-column label="相关用户" width="145">
           <template #default="scope">{{ scope.row.targetName || scope.row.target_name || '—' }}</template>
         </el-table-column>
 
-        <el-table-column label="评论文本 / 明细" min-width="180" show-overflow-tooltip>
+        <el-table-column label="操作详情" min-width="180" show-overflow-tooltip>
           <template #default="scope">{{ scope.row.detail || '—' }}</template>
         </el-table-column>
 
-        <el-table-column label="精确发生时间" width="180">
+        <el-table-column label="发生时间" width="180">
           <template #default="scope">
             <span class="mono-time">{{ fmt(scope.row.occurredAt || scope.row.occurred_at) }}</span>
           </template>
