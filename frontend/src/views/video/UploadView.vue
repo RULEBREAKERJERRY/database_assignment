@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { dataOf } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
 import PageHeader from '../../components/PageHeader.vue'
@@ -15,8 +15,8 @@ const dragging = ref(false)
 const form = reactive({ title: '', description: '', categoryId: undefined as number | undefined })
 const router = useRouter()
 
-let objectUrl = ''
-const previewUrl = computed(() => objectUrl)
+const fileInput = ref<HTMLInputElement>()
+const previewUrl = ref('')
 const fileMeta = computed(() => {
   if (!file.value) return ''
   const size = file.value.size / 1024 / 1024
@@ -25,23 +25,56 @@ const fileMeta = computed(() => {
 const canSubmit = computed(() => Boolean(file.value && form.title.trim() && form.categoryId))
 
 function chooseFile(selected?: File) {
-  if (!selected) return
+  if (!selected || busy.value) return
+  if (/\.avi$/i.test(selected.name) || /^video\/(x-msvideo|avi|msvideo|x-ms-video|vnd\.avi)$/i.test(selected.type)) {
+    ElMessage.warning('不支持上传 AVI 视频，请选择 MP4 或 WebM 等受支持的格式')
+    return
+  }
   if (!selected.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v)$/i.test(selected.name)) {
     ElMessage.warning('请选择受支持的视频文件')
     return
   }
-  if (objectUrl) URL.revokeObjectURL(objectUrl)
+  const replacing = Boolean(file.value)
+  const nextUrl = URL.createObjectURL(selected)
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = nextUrl
   file.value = selected
-  if (!form.title.trim()) {
-    form.title = selected.name.replace(/\.[^.]+$/, '').slice(0, 80)
+  if (replacing || !form.title.trim()) {
+    form.title = selected.name.replace(/\.[^.]+$/, '').slice(0, 120)
   }
-  objectUrl = URL.createObjectURL(selected)
+  if (replacing) {
+    form.description = ''
+  }
   progress.value = 0
+}
+
+function onFileChange(event: Event) {
+  const input = event.currentTarget as HTMLInputElement
+  chooseFile(input.files?.[0])
+  input.value = ''
 }
 
 function onDrop(event: DragEvent) {
   dragging.value = false
   chooseFile(event.dataTransfer?.files?.[0])
+}
+
+async function cancelSubmission() {
+  const confirmed = await ElMessageBox.confirm('确定取消投稿？当前视频、标题和简介将被清空。', '取消投稿', {
+    confirmButtonText: '取消投稿',
+    cancelButtonText: '继续编辑',
+    type: 'warning'
+  }).then(() => true, () => false)
+  if (!confirmed || busy.value) return
+
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = ''
+  file.value = undefined
+  form.title = ''
+  form.description = ''
+  form.categoryId = categories.value[0]?.id
+  progress.value = 0
+  dragging.value = false
 }
 
 async function submit() {
@@ -74,7 +107,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  if (objectUrl) URL.revokeObjectURL(objectUrl)
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
 })
 </script>
 
@@ -87,26 +120,35 @@ onBeforeUnmount(() => {
 
     <div class="upload-layout">
       <section class="media-column">
-        <label
+        <input ref="fileInput" type="file" accept="video/*" hidden @change="onFileChange" />
+        <button
           v-if="!file"
+          type="button"
           class="drop-zone"
           :class="{ dragging }"
+          @click="fileInput?.click()"
           @dragover.prevent="dragging = true"
           @dragleave.prevent="dragging = false"
           @drop.prevent="onDrop">
-          <input type="file" accept="video/*" @change="chooseFile(($event.target as HTMLInputElement).files?.[0])" />
           <span class="drop-icon"><AppIcon name="upload" :size="30" /></span>
           <strong>拖拽视频文件到此处，或点击选择</strong>
           <small>支持 MP4、WebM、MOV 格式 · 单文件最大 200 MB</small>
           <span class="choose-pill">选择本地视频</span>
-        </label>
+        </button>
 
-        <div v-else class="preview-card">
+        <div
+          v-else
+          class="preview-card"
+          :class="{ dragging }"
+          @dragover.prevent="dragging = !busy"
+          @dragleave.prevent="dragging = false"
+          @drop.prevent="onDrop">
           <video :src="previewUrl" controls playsinline />
           <div class="file-meta">
             <AppIcon name="video" :size="18" />
             <span>{{ fileMeta }}</span>
-            <button type="button" @click="file = undefined">更换视频</button>
+            <button type="button" :disabled="busy" @click="fileInput?.click()">更换视频</button>
+            <button type="button" :disabled="busy" @click="cancelSubmission">取消投稿</button>
           </div>
         </div>
 
@@ -203,6 +245,7 @@ onBeforeUnmount(() => {
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  font: inherit;
   text-align: center;
   transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
@@ -211,7 +254,6 @@ onBeforeUnmount(() => {
   border-color: var(--brand);
   background: var(--brand-soft);
 }
-.drop-zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop-icon {
   display: grid;
   width: 64px;
@@ -241,6 +283,10 @@ onBeforeUnmount(() => {
   background: var(--surface);
   box-shadow: var(--shadow-panel);
 }
+.preview-card.dragging {
+  outline: 2px dashed var(--brand);
+  outline-offset: -2px;
+}
 .preview-card video {
   display: block;
   width: 100%;
@@ -268,6 +314,7 @@ onBeforeUnmount(() => {
   color: var(--brand-deep);
   cursor: pointer;
   font-weight: 650;
+  flex-shrink: 0;
 }
 
 .checklist-panel h3 { margin: 0 0 12px; font-size: 14.5px; font-weight: 700; }

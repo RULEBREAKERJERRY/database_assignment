@@ -56,6 +56,10 @@ public class VideoService {
         String original = file.getOriginalFilename();
         String extension = original != null && original.lastIndexOf('.') >= 0
                 ? original.substring(original.lastIndexOf('.')).toLowerCase() : ".mp4";
+        if (".avi".equalsIgnoreCase(extension) || (contentType != null
+                && contentType.matches("(?i)video/(x-msvideo|avi|msvideo|x-ms-video|vnd\\.avi)(?:\\s*;.*)?"))) {
+            throw BusinessException.badRequest("不支持上传 AVI 视频，请选择 MP4 或 WebM 等受支持的格式");
+        }
         boolean extensionAllowed = extension.matches("\\.(mp4|webm|mov|m4v|ogg)");
         boolean contentTypeAllowed = contentType == null
                 || contentType.startsWith("video/")
