@@ -252,6 +252,8 @@ watch(() => route.params.id, load)
   padding: 0 28px 24px;
 }
 .avatar-ring {
+  position: relative;
+  z-index: 1;
   margin-top: -34px;
   padding: 4px;
   border-radius: 50%;
