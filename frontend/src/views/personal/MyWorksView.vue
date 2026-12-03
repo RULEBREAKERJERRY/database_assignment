@@ -100,19 +100,19 @@ onMounted(async () => {
 
     <div class="kpi-strip">
       <div class="kpi-tile coral">
-        <span class="tile-icon"><AppIcon name="video" :size="18" /></span>
+        <span class="tile-icon"><AppIcon name="video" :size="24" /></span>
         <div><b>{{ rows.length }}</b><span>全部作品</span></div>
       </div>
       <div class="kpi-tile emerald">
-        <span class="tile-icon"><AppIcon name="check" :size="18" /></span>
+        <span class="tile-icon"><AppIcon name="check" :size="24" /></span>
         <div><b>{{ publishedCount }}</b><span>公开发布中</span></div>
       </div>
       <div class="kpi-tile amber">
-        <span class="tile-icon"><AppIcon name="trash" :size="18" /></span>
+        <span class="tile-icon"><AppIcon name="trash" :size="24" /></span>
         <div><b>{{ deletedCount }}</b><span>已逻辑删除</span></div>
       </div>
       <div class="kpi-tile blue">
-        <span class="tile-icon"><AppIcon name="eye" :size="18" /></span>
+        <span class="tile-icon"><AppIcon name="eye" :size="24" /></span>
         <div><b>{{ totalPlays }}</b><span>累计总播放</span></div>
       </div>
     </div>
@@ -271,8 +271,8 @@ onMounted(async () => {
 }
 .tile-icon {
   display: grid;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   flex: none;
   place-items: center;
   border-radius: 12px;
@@ -289,7 +289,7 @@ onMounted(async () => {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.kpi-tile span {
+.kpi-tile span:not(.tile-icon) {
   display: block;
   margin-top: 4px;
   color: var(--muted);
