@@ -9,11 +9,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -55,7 +59,7 @@ public class VideoService {
         String contentType = file.getContentType();
         String original = file.getOriginalFilename();
         String extension = original != null && original.lastIndexOf('.') >= 0
-                ? original.substring(original.lastIndexOf('.')).toLowerCase() : ".mp4";
+                ? original.substring(original.lastIndexOf('.')).toLowerCase(Locale.ROOT) : ".mp4";
         if (".avi".equalsIgnoreCase(extension) || (contentType != null
                 && contentType.matches("(?i)video/(x-msvideo|avi|msvideo|x-ms-video|vnd\\.avi)(?:\\s*;.*)?"))) {
             throw BusinessException.badRequest("不支持上传 AVI 视频，请选择 MP4 或 WebM 等受支持的格式");
@@ -67,15 +71,20 @@ public class VideoService {
         if (!contentTypeAllowed) {
             throw BusinessException.badRequest("只能上传视频文件");
         }
-        if (!extensionAllowed) extension = ".mp4";
+        if (!extensionAllowed) throw BusinessException.badRequest("不支持此视频文件扩展名");
         String storedName = UUID.randomUUID() + extension;
         Path directory = Paths.get(videoDirectory).toAbsolutePath().normalize();
         Path target = directory.resolve(storedName).normalize();
         if (!target.startsWith(directory)) throw BusinessException.badRequest("非法文件名");
 
-        try {
+        try (BufferedInputStream input = new BufferedInputStream(file.getInputStream())) {
+            input.mark(16);
+            if (!matchesVideoHeader(input.readNBytes(16), extension, file.getSize())) {
+                throw BusinessException.badRequest("视频文件头与扩展名不匹配，请选择原始视频文件");
+            }
+            input.reset();
             Files.createDirectories(directory);
-            Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
             throw new IllegalStateException("视频文件保存失败", ex);
         }
@@ -97,6 +106,28 @@ public class VideoService {
             throw ex;
         }
         return video.getId();
+    }
+
+    private boolean matchesVideoHeader(byte[] header, String extension, long fileSize) {
+        if (header.length < 16) return false;
+        if (extension.equals(".webm")) {
+            return ByteBuffer.wrap(header).getInt() == 0x1A45DFA3; // EBML header
+        }
+        if (extension.equals(".ogg")) {
+            return new String(header, 0, 4, StandardCharsets.US_ASCII).equals("OggS") && header[4] == 0;
+        }
+
+        long boxSize = Integer.toUnsignedLong(ByteBuffer.wrap(header).getInt());
+        String boxType = new String(header, 4, 4, StandardCharsets.US_ASCII);
+        if (boxType.equals("ftyp")) {
+            String brand = new String(header, 8, 4, StandardCharsets.US_ASCII);
+            return boxSize >= 16 && boxSize <= fileSize
+                    && (brand.matches("isom|iso[2-9]|mp4[12]|avc1|dash|M4V |MSNV")
+                    || (extension.equals(".mov") && brand.equals("qt  ")));
+        }
+        // Older QuickTime files may start with a media or movie atom instead of ftyp.
+        return extension.equals(".mov") && boxSize >= 8 && boxSize <= fileSize
+                && (boxType.equals("moov") || boxType.equals("mdat") || boxType.equals("wide"));
     }
 
     @Transactional
