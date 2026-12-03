@@ -23,8 +23,9 @@ public class CommentController {
     }
 
     @PostMapping("/videos/{videoId}/comments")
-    public ApiResponse<Long> create(@PathVariable Long videoId, @RequestBody CommentRequest request) {
-        return ApiResponse.ok(service.create(videoId, request.getContent()));
+    public ApiResponse<Long> create(@PathVariable Long videoId, @RequestBody CommentRequest request,
+                                    @RequestHeader(value = "Idempotency-Key", required = false) String requestId) {
+        return ApiResponse.ok(service.create(videoId, request.getContent(), requestId));
     }
 
     @DeleteMapping("/comments/{id}")

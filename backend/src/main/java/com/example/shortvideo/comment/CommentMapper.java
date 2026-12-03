@@ -6,7 +6,9 @@ import java.util.Map;
 
 @Mapper
 public interface CommentMapper {
-    @Insert("INSERT INTO comments(user_id, video_id, content) VALUES(#{userId}, #{videoId}, #{content})")
+    @Insert("INSERT INTO comments(user_id, video_id, content, request_id) " +
+            "VALUES(#{userId}, #{videoId}, #{content}, #{requestId}) " +
+            "ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Comment comment);
 

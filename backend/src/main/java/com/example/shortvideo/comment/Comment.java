@@ -7,6 +7,7 @@ public class Comment {
     private Long userId;
     private Long videoId;
     private String content;
+    private String requestId;
     private LocalDateTime createdAt;
     private Boolean deleted;
     private LocalDateTime deletedAt;
@@ -19,6 +20,8 @@ public class Comment {
     public void setVideoId(Long videoId) { this.videoId = videoId; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public Boolean getDeleted() { return deleted; }

@@ -35,8 +35,16 @@ public class CommentService {
 
     @Transactional
     public Long create(Long videoId, String content) {
+        return create(videoId, content, null);
+    }
+
+    @Transactional
+    public Long create(Long videoId, String content, String requestId) {
         if (!StringUtils.hasText(content)) throw BusinessException.badRequest("评论内容不能为空");
         if (content.trim().length() > 1000) throw BusinessException.badRequest("评论不能超过1000个字符");
+        if (requestId != null && (!StringUtils.hasText(requestId) || requestId.trim().length() > 64)) {
+            throw BusinessException.badRequest("请求编号不能为空且不能超过64个字符");
+        }
         Video video = videoMapper.shareLockById(videoId);
         if (video == null || !"PUBLISHED".equals(video.getStatus())) {
             throw BusinessException.badRequest("视频不存在或已删除，不能评论");
@@ -45,6 +53,7 @@ public class CommentService {
         comment.setUserId(SecurityUtils.currentUserId());
         comment.setVideoId(videoId);
         comment.setContent(content.trim());
+        comment.setRequestId(requestId == null ? null : requestId.trim());
         commentMapper.insert(comment);
         return comment.getId();
     }

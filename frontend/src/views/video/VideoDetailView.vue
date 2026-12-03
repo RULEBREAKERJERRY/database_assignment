@@ -15,6 +15,10 @@ const auth = useAuthStore()
 
 const videoId = computed(() => Number(route.params.id))
 const video = ref<DataRow>({})
+const player = ref<HTMLVideoElement | null>(null)
+const playback = new WeakMap<HTMLVideoElement, { key: string; pending: boolean; recorded: boolean }>()
+const soughtToEnd = new WeakSet<HTMLVideoElement>()
+let detailRequest = 0
 const authorProfile = ref<DataRow>({})
 const authorStats = ref<DataRow>({})
 const relatedVideos = ref<DataRow[]>([])
@@ -32,6 +36,7 @@ const favoriteBusy = ref(false)
 const shareBusy = ref(false)
 const followBusy = ref(false)
 const commentBusy = ref(false)
+let commentSubmission: { videoId: number; userId: number | undefined; content: string; key: string } | undefined
 const deletingCommentId = ref<number | null>(null)
 
 const value = (camel: string, snake: string) => video.value[camel] ?? video.value[snake] ?? 0
@@ -48,11 +53,14 @@ const commentTime = (item: DataRow) => String(item.createdAt || item.created_at 
 
 async function load() {
   const id = videoId.value
+  const request = ++detailRequest
   if (!id) return
   state.value = { liked: false, favorited: false }
   following.value = false
 
-  video.value = dataOf(await http.get(`/videos/${id}`))
+  const detail = dataOf<DataRow>(await http.get(`/videos/${id}`))
+  if (request !== detailRequest || id !== videoId.value) return
+  video.value = detail
   await Promise.all([
     loadComments(1),
     loadAuthorAndRelated()
@@ -91,10 +99,36 @@ async function loadAuthorAndRelated() {
   await Promise.all(tasks)
 }
 
-async function onPlay() {
-  if (!auth.loggedIn) return
-  await http.post(`/videos/${videoId.value}/play`, null, { headers: { 'Idempotency-Key': requestId() } })
-  await loadStats()
+async function onPlaying(event: Event) {
+  const media = event.currentTarget as HTMLVideoElement
+  const id = Number(media.dataset.videoId)
+  if (!auth.loggedIn || media !== player.value || id !== videoId.value || media.seeking) return
+
+  let session = playback.get(media)
+  if (!session) {
+    session = { key: requestId(), pending: false, recorded: false }
+    playback.set(media, session)
+  }
+  if (session.pending || session.recorded) return
+  session.pending = true
+  try {
+    await http.post(`/videos/${id}/play`, null, { headers: { 'Idempotency-Key': session.key } })
+    session.recorded = true
+    await loadStats(id)
+  } finally {
+    session.pending = false
+  }
+}
+
+function onSeeking(event: Event) {
+  const media = event.currentTarget as HTMLVideoElement
+  if (media.currentTime >= media.duration) soughtToEnd.add(media)
+  else soughtToEnd.delete(media)
+}
+
+function onPlaybackEnded(event: Event) {
+  const media = event.currentTarget as HTMLVideoElement
+  if (!soughtToEnd.has(media)) playback.delete(media)
 }
 
 async function toggleLike() {
@@ -148,14 +182,25 @@ async function toggleFollow() {
 }
 
 async function addComment() {
-  if (!content.value.trim()) return
+  const submittedContent = content.value.trim()
+  const id = videoId.value
+  const userId = auth.user?.userId
+  if (commentBusy.value || !submittedContent || Number(video.value.id) !== id) return
+  if (commentSubmission?.videoId !== id || commentSubmission.userId !== userId
+      || commentSubmission.content !== submittedContent) {
+    commentSubmission = { videoId: id, userId, content: submittedContent, key: requestId() }
+  }
   commentBusy.value = true
   try {
-    await http.post(`/videos/${videoId.value}/comments`, { content: content.value })
-    content.value = ''
+    await http.post(`/videos/${id}/comments`, { content: submittedContent }, {
+      headers: { 'Idempotency-Key': commentSubmission.key }
+    })
+    commentSubmission = undefined
+    if (id !== videoId.value) return
+    if (content.value.trim() === submittedContent) content.value = ''
     ElMessage.success('评论发表成功')
     await loadComments(1)
-    await loadStats()
+    await loadStats(id)
   } finally {
     commentBusy.value = false
   }
@@ -190,8 +235,11 @@ async function loadComments(page = commentPage.value) {
   commentPage.value = result.total ? result.page : 1
 }
 
-async function loadStats() {
-  Object.assign(video.value, dataOf(await http.get(`/videos/${videoId.value}/statistics`)))
+async function loadStats(id = videoId.value) {
+  if (id !== videoId.value || Number(video.value.id) !== id) return
+  const detail = video.value
+  const stats = dataOf(await http.get(`/videos/${id}/statistics`))
+  if (id === videoId.value && video.value === detail) Object.assign(detail, stats)
 }
 
 function requireLogin() {
@@ -204,6 +252,9 @@ function requireLogin() {
 
 onMounted(load)
 watch(videoId, () => {
+  video.value = {}
+  content.value = ''
+  commentsRequest++
   window.scrollTo({ top: 0, behavior: 'smooth' })
   load()
 })
@@ -230,12 +281,16 @@ watch(videoId, () => {
 
         <div class="player-shell">
           <video
-            v-if="video.filePath || video.file_path"
-            :key="videoId"
+            v-if="Number(video.id) === videoId && (video.filePath || video.file_path)"
+            ref="player"
+            :key="video.id"
+            :data-video-id="video.id"
             :src="video.filePath || video.file_path"
             controls
             playsinline
-            @play="onPlay" />
+            @playing="onPlaying"
+            @seeking="onSeeking"
+            @ended="onPlaybackEnded" />
         </div>
 
         <!-- teriteri-client Triple Action Bar -->
