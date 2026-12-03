@@ -54,9 +54,22 @@ public interface VideoMapper {
      * 审计记录由数据库触发器 trg_videos_audit_status 写入（见 database/10_triggers.sql），
      * 应用层只负责读，不参与写，避免「应用忘了记」的情况。
      */
-    @Select("SELECT id, video_id, action, old_status, new_status, changed_at " +
+    @Select("SELECT id, video_id, action, old_status, new_status, old_deleted_at, new_deleted_at, changed_at " +
             "FROM video_audit WHERE video_id=#{id} ORDER BY id DESC")
     List<Map<String, Object>> auditLog(Long id);
+
+    @Select("<script>" +
+            "SELECT va.id, va.video_id, v.title AS video_title, v.author_id, u.nickname AS author_name, " +
+            "va.action, va.old_status, va.new_status, va.old_deleted_at, va.new_deleted_at, va.changed_at " +
+            "FROM video_audit va " +
+            "LEFT JOIN videos v ON v.id = va.video_id " +
+            "LEFT JOIN users u ON u.id = v.author_id " +
+            "<where>" +
+            "  <if test='videoId != null'>va.video_id = #{videoId}</if>" +
+            "</where>" +
+            "ORDER BY va.id DESC LIMIT 100" +
+            "</script>")
+    List<Map<String, Object>> allAuditLogs(@Param("videoId") Long videoId);
 
     @Select("SELECT COUNT(*) FROM video_categories WHERE id=#{id}")
     int categoryExists(Long id);

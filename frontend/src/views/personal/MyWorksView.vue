@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { dataOf } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
+import AuditTrailDrawer from '../../components/AuditTrailDrawer.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import VideoCover from '../../components/VideoCover.vue'
@@ -17,6 +18,13 @@ const statusFilter = ref<'ALL' | 'PUBLISHED' | 'DELETED'>('ALL')
 const viewMode = ref<'list' | 'cards'>('list')
 const saving = ref(false)
 const deletingId = ref<number | null>(null)
+const auditDrawer = ref(false)
+const auditVideoId = ref<number | null>(null)
+
+function openAudit(id: number) {
+  auditVideoId.value = id
+  auditDrawer.value = true
+}
 
 const filteredRows = computed(() => {
   const key = keyword.value.trim().toLowerCase()
@@ -169,8 +177,9 @@ onMounted(async () => {
         <el-table-column label="发布时间" width="165">
           <template #default="scope">{{ fmt(scope.row.publishedAt || scope.row.published_at) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="165" align="right">
+        <el-table-column label="操作" width="225" align="right">
           <template #default="scope">
+            <el-button size="small" @click="openAudit(scope.row.id)">审计</el-button>
             <el-button size="small" :disabled="scope.row.status !== 'PUBLISHED'" @click="edit(scope.row)">编辑</el-button>
             <el-button
               size="small"
@@ -202,6 +211,7 @@ onMounted(async () => {
           <h3>{{ row.title }}</h3>
           <p>{{ fmt(row.publishedAt || row.published_at) }} · 播放 {{ row.playCount ?? row.play_count ?? 0 }}</p>
           <div class="work-actions">
+            <el-button size="small" @click="openAudit(row.id)">审计</el-button>
             <el-button size="small" :disabled="row.status !== 'PUBLISHED'" @click="edit(row)">编辑</el-button>
             <el-button
               size="small"
@@ -237,6 +247,8 @@ onMounted(async () => {
         <el-button type="primary" :loading="saving" @click="save">保存修改</el-button>
       </template>
     </el-dialog>
+
+    <AuditTrailDrawer v-model="auditDrawer" :video-id="auditVideoId" />
   </div>
 </template>
 

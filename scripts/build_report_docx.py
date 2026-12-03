@@ -114,7 +114,7 @@ def repeat_header(row):
 
 def main():
     subprocess.run(
-        ["pandoc", SRC, "-o", RAW, "--from", "gfm+pipe_tables", "--to", "docx",
+        ["pandoc", SRC, "-o", RAW, "--from", "gfm+pipe_tables+attributes", "--to", "docx",
          "--resource-path", os.path.dirname(SRC)],
         check=True,
     )
@@ -287,7 +287,7 @@ def main():
         ("设计题目", "短视频数据管理系统"),
         ("数据库", "MySQL 8.0.40（InnoDB / utf8mb4）"),
         ("小组成员", "＿＿＿＿＿＿  ＿＿＿＿＿＿  ＿＿＿＿＿＿  ＿＿＿＿＿＿"),
-        ("完成日期", "2026 年 11 月"),
+        ("完成日期", "2026 年 12 月"),
     ]
     for i, (k, v) in enumerate(rows):
         c0, c1 = info.rows[i].cells

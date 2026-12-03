@@ -94,7 +94,6 @@ const activeItem = computed(() =>
         @click="emit('select', seg.id)">
         <span class="swatch" :style="{ background: seg.color }" />
         <span class="cat-name">{{ seg.name }}</span>
-        <small>{{ seg.videos }}作</small>
         <b>{{ seg.pct }}%</b>
       </button>
     </div>
@@ -104,15 +103,15 @@ const activeItem = computed(() =>
 <style scoped>
 .donut-layout {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 14px;
   align-items: center;
 }
 
 .donut-ring-box {
   position: relative;
-  width: 168px;
-  height: 168px;
+  width: 152px;
+  height: 152px;
   margin: 0 auto;
 }
 svg {
@@ -155,10 +154,10 @@ svg {
 }
 .legend-row {
   display: grid;
-  grid-template-columns: 9px minmax(0, 1fr) auto auto;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 6px 9px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: var(--surface-subtle);

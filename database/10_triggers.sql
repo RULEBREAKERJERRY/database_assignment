@@ -62,3 +62,11 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+-- 为种子库中预置的逻辑删除样例补齐初始审计留痕（幂等，不影响运行期触发器行为）
+INSERT INTO video_audit(video_id, action, old_status, new_status, old_deleted_at, new_deleted_at, changed_at)
+SELECT v.id, 'DELETE', 'PUBLISHED', 'DELETED', NULL, v.deleted_at, v.deleted_at
+FROM videos v
+WHERE v.status = 'DELETED'
+  AND v.deleted_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM video_audit va WHERE va.video_id = v.id);

@@ -73,6 +73,30 @@ public class VideoController {
         return ApiResponse.ok(videoMapper.auditLog(id));
     }
 
+    @GetMapping("/api/admin/video-audits")
+    public ApiResponse<List<Map<String, Object>>> allAudits(@RequestParam(required = false) Long videoId) {
+        if (!SecurityUtils.isAdmin()) throw BusinessException.forbidden("仅管理员可以查看全局审计台账");
+        return ApiResponse.ok(videoMapper.allAuditLogs(videoId));
+    }
+
+    @GetMapping("/api/videos/{id}/audit-trail")
+    public ApiResponse<Map<String, Object>> ownerOrAdminAuditTrail(@PathVariable Long id) {
+        Video video = videoMapper.findById(id);
+        if (video == null) throw BusinessException.notFound("视频不存在");
+        Long currentUserId = SecurityUtils.currentUserId();
+        if (!SecurityUtils.isAdmin() && !currentUserId.equals(video.getAuthorId())) {
+            throw BusinessException.forbidden("仅作品作者或管理员可查看状态审计轨迹");
+        }
+        java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("videoId", video.getId());
+        payload.put("title", video.getTitle());
+        payload.put("status", video.getStatus());
+        payload.put("publishedAt", video.getPublishedAt());
+        payload.put("deletedAt", video.getDeletedAt());
+        payload.put("audits", videoMapper.auditLog(id));
+        return ApiResponse.ok(payload);
+    }
+
     public static class UpdateVideoRequest {
         private Long categoryId;
         private String title;
