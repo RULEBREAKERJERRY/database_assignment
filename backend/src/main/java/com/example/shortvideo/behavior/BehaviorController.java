@@ -4,7 +4,6 @@ import com.example.shortvideo.common.api.ApiResponse;
 import com.example.shortvideo.common.api.PageResult;
 import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.SecurityUtils;
-import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,9 +13,12 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@RequiredArgsConstructor
 public class BehaviorController {
     private final BehaviorMapper mapper;
+
+    public BehaviorController(BehaviorMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @GetMapping("/me/behaviors")
     public ApiResponse<PageResult<Map<String, Object>>> mine(

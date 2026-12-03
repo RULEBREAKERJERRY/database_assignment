@@ -7,11 +7,13 @@ import ProfileView from '../views/profile/ProfileView.vue'
 import PersonalCenterView from '../views/personal/PersonalCenterView.vue'
 import MyWorksView from '../views/personal/MyWorksView.vue'
 import BehaviorView from '../views/admin/BehaviorView.vue'
+import AnalyticsView from '../views/analytics/AnalyticsView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: HomeView },
+    { path: '/analytics', component: AnalyticsView },
     { path: '/login', component: LoginView },
     { path: '/videos/:id', component: VideoDetailView },
     { path: '/upload', component: UploadView, meta: { auth: true } },

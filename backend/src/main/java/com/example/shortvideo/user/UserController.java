@@ -3,8 +3,6 @@ package com.example.shortvideo.user;
 import com.example.shortvideo.common.api.ApiResponse;
 import com.example.shortvideo.security.SecurityUtils;
 import com.example.shortvideo.common.exception.BusinessException;
-import lombok.Data;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
@@ -14,9 +12,12 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequiredArgsConstructor
 public class UserController {
     private final UserMapper userMapper;
+
+    public UserController(UserMapper userMapper) {
+        this.userMapper = userMapper;
+    }
 
     @GetMapping("/api/users/{id}")
     public ApiResponse<Map<String, Object>> profile(@PathVariable Long id) {
@@ -50,13 +51,17 @@ public class UserController {
         return ApiResponse.ok(userMapper.followers(id));
     }
 
-    @Data
     public static class ProfileRequest {
         @NotBlank(message = "昵称不能为空")
         @Size(max = 50, message = "昵称不能超过50个字符")
         private String nickname;
         @Size(max = 255, message = "简介不能超过255个字符")
         private String bio;
+
+        public String getNickname() { return nickname; }
+        public void setNickname(String nickname) { this.nickname = nickname; }
+        public String getBio() { return bio; }
+        public void setBio(String bio) { this.bio = bio; }
     }
 }
 

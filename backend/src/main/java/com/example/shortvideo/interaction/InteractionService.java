@@ -4,7 +4,6 @@ import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.SecurityUtils;
 import com.example.shortvideo.video.Video;
 import com.example.shortvideo.video.VideoMapper;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -13,10 +12,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
-@RequiredArgsConstructor
 public class InteractionService {
     private final InteractionMapper interactionMapper;
     private final VideoMapper videoMapper;
+
+    public InteractionService(InteractionMapper interactionMapper, VideoMapper videoMapper) {
+        this.interactionMapper = interactionMapper;
+        this.videoMapper = videoMapper;
+    }
 
     @Transactional
     public boolean play(Long videoId, String requestId) {

@@ -30,7 +30,8 @@ interface NavItem {
 }
 
 const discoverLinks: NavItem[] = [
-  { to: '/', label: '发现广场', icon: 'compass' }
+  { to: '/', label: '发现广场', icon: 'compass' },
+  { to: '/analytics', label: '数据洞察', icon: 'chart', badge: 'SQL' }
 ]
 
 const studioLinks = computed<NavItem[]>(() => [
@@ -227,6 +228,9 @@ function logout() {
       <nav class="mobile-tabbar" aria-label="快捷导航">
         <router-link to="/" :class="{ active: isActive('/') }">
           <AppIcon name="compass" :size="16" />发现
+        </router-link>
+        <router-link to="/analytics" :class="{ active: isActive('/analytics') }">
+          <AppIcon name="chart" :size="16" />洞察
         </router-link>
         <router-link to="/upload" :class="{ active: isActive('/upload') }">
           <AppIcon name="upload" :size="16" />投稿

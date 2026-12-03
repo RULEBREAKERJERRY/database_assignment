@@ -129,10 +129,39 @@ SELECT s.slot, v.id
 FROM seed_gallery_spec s
 JOIN videos v ON v.file_path = s.file_path;
 
--- 5. 基础人工核验互动历史（Tom / Jerry）
-INSERT IGNORE INTO follow_relations(follower_id, followed_id) VALUES(@jerry_id, @tom_id);
-INSERT IGNORE INTO follow_events(follower_id, followed_id, event_type, occurred_at, request_id) VALUES
-(@jerry_id, @tom_id, 'FOLLOW', DATE_SUB(NOW(3), INTERVAL 10 MINUTE), 'seed-follow-1');
+-- 5. 基础人工核验互动历史与社交关注图谱（支撑共同关注 CTE 与二度关注 WITH RECURSIVE 演示）
+CREATE TEMPORARY TABLE IF NOT EXISTS seed_follow_spec (
+    req_key     VARCHAR(64) PRIMARY KEY,
+    follower_id BIGINT UNSIGNED NOT NULL,
+    followed_id BIGINT UNSIGNED NOT NULL,
+    mins_ago    INT NOT NULL
+);
+TRUNCATE TABLE seed_follow_spec;
+
+INSERT INTO seed_follow_spec(req_key, follower_id, followed_id, mins_ago) VALUES
+('seed-follow-1',  @jerry_id, @tom_id,  10),
+('seed-follow-2',  @jerry_id, @lin_id,  25),
+('seed-follow-3',  @tom_id,   @lin_id,  90),
+('seed-follow-4',  @tom_id,   @song_id, 85),
+('seed-follow-5',  @tom_id,   @su_id,   80),
+('seed-follow-6',  @lin_id,   @song_id, 75),
+('seed-follow-7',  @lin_id,   @gu_id,   70),
+('seed-follow-8',  @song_id,  @su_id,   65),
+('seed-follow-9',  @song_id,  @gu_id,   60),
+('seed-follow-10', @su_id,    @tom_id,  55),
+('seed-follow-11', @su_id,    @lin_id,  50),
+('seed-follow-12', @gu_id,    @tom_id,  45),
+('seed-follow-13', @gu_id,    @song_id, 40);
+
+INSERT IGNORE INTO follow_relations(follower_id, followed_id, followed_at)
+SELECT follower_id, followed_id, DATE_SUB(NOW(3), INTERVAL mins_ago MINUTE)
+FROM seed_follow_spec;
+
+INSERT IGNORE INTO follow_events(follower_id, followed_id, event_type, occurred_at, request_id)
+SELECT follower_id, followed_id, 'FOLLOW', DATE_SUB(NOW(3), INTERVAL mins_ago MINUTE), req_key
+FROM seed_follow_spec;
+
+DROP TEMPORARY TABLE IF EXISTS seed_follow_spec;
 
 INSERT IGNORE INTO play_records(user_id, video_id, started_at, request_id) VALUES
 (@jerry_id, @sample_video_id,  DATE_SUB(NOW(3), INTERVAL 9 MINUTE),  'seed-play-1'),
@@ -168,7 +197,7 @@ WHERE NOT EXISTS (
     AND content = '示例评论：这条记录已逻辑删除。'
 );
 
--- 6. 多视频梯队播放、点赞、收藏、转发与评论样例（全部基于唯一 request_id / 内容判重，可重复执行）
+-- 6. 多视频梯队播放、点赞、收藏、转发与评论样例（跨近 14 天自然分布，可重复执行）
 INSERT IGNORE INTO play_records(user_id, video_id, started_at, request_id)
 WITH RECURSIVE seq(k) AS (
     SELECT 1
@@ -182,11 +211,28 @@ SELECT CASE (sv.slot + seq.k - 2) % 4
            ELSE @gu_id
        END AS user_id,
        sv.video_id,
-       DATE_SUB(NOW(3), INTERVAL (seq.k * 2 + sv.slot) MINUTE),
+       DATE_SUB(
+           DATE_SUB(NOW(3), INTERVAL ((sv.slot * 3 + seq.k * 5) % 14) DAY),
+           INTERVAL (seq.k * 7 + sv.slot) MINUTE
+       ),
        CONCAT('ui-preview-play-', sv.slot, '-', seq.k)
 FROM seed_slot_video sv
 JOIN seq ON seq.k <= (43 - 2 * sv.slot)
 WHERE sv.slot BETWEEN 3 AND 14;
+
+-- 若已有库中的演示播放记录曾集中在同一天，平滑分散至近 14 天以支撑趋势图与活跃观众查询（总播放数不变）
+SET @preview_play_days = (
+    SELECT COUNT(DISTINCT DATE(started_at))
+    FROM play_records
+    WHERE request_id LIKE 'ui-preview-play-%'
+);
+UPDATE play_records
+SET started_at = DATE_SUB(
+    DATE_SUB(NOW(3), INTERVAL ((video_id * 3 + id * 5) % 14) DAY),
+    INTERVAL ((id * 11) % 600) MINUTE
+)
+WHERE @preview_play_days <= 2
+  AND request_id LIKE 'ui-preview-play-%';
 
 CREATE TEMPORARY TABLE IF NOT EXISTS seed_like_spec (
     slot     INT NOT NULL,

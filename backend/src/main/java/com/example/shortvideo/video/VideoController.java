@@ -4,8 +4,6 @@ import com.example.shortvideo.common.api.ApiResponse;
 import com.example.shortvideo.common.api.PageResult;
 import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.SecurityUtils;
-import lombok.Data;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,10 +11,14 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequiredArgsConstructor
 public class VideoController {
     private final VideoService videoService;
     private final VideoMapper videoMapper;
+
+    public VideoController(VideoService videoService, VideoMapper videoMapper) {
+        this.videoService = videoService;
+        this.videoMapper = videoMapper;
+    }
 
     @GetMapping("/api/categories")
     public ApiResponse<List<Map<String, Object>>> categories() {
@@ -71,11 +73,17 @@ public class VideoController {
         return ApiResponse.ok(videoMapper.auditLog(id));
     }
 
-    @Data
     public static class UpdateVideoRequest {
         private Long categoryId;
         private String title;
         private String description;
+
+        public Long getCategoryId() { return categoryId; }
+        public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
+        public String getTitle() { return title; }
+        public void setTitle(String title) { this.title = title; }
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
     }
 }
 

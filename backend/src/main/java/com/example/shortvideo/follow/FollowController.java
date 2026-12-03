@@ -2,7 +2,6 @@ package com.example.shortvideo.follow;
 
 import com.example.shortvideo.common.api.ApiResponse;
 import com.example.shortvideo.security.SecurityUtils;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -10,10 +9,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/follows")
-@RequiredArgsConstructor
 public class FollowController {
     private final FollowService service;
     private final FollowMapper mapper;
+
+    public FollowController(FollowService service, FollowMapper mapper) {
+        this.service = service;
+        this.mapper = mapper;
+    }
 
     @PostMapping("/{targetId}")
     public ApiResponse<Void> follow(@PathVariable Long targetId,

@@ -5,7 +5,6 @@ import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.SecurityUtils;
 import com.example.shortvideo.video.Video;
 import com.example.shortvideo.video.VideoMapper;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -13,10 +12,14 @@ import org.springframework.util.StringUtils;
 import java.util.Map;
 
 @Service
-@RequiredArgsConstructor
 public class CommentService {
     private final CommentMapper commentMapper;
     private final VideoMapper videoMapper;
+
+    public CommentService(CommentMapper commentMapper, VideoMapper videoMapper) {
+        this.commentMapper = commentMapper;
+        this.videoMapper = videoMapper;
+    }
 
     @Transactional(readOnly = true)
     public PageResult<Map<String, Object>> list(Long videoId, int page, int size) {

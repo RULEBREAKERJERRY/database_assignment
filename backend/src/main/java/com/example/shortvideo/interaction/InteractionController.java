@@ -3,7 +3,6 @@ package com.example.shortvideo.interaction;
 import com.example.shortvideo.common.api.ApiResponse;
 import com.example.shortvideo.common.api.PageResult;
 import com.example.shortvideo.security.SecurityUtils;
-import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -14,10 +13,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@RequiredArgsConstructor
 public class InteractionController {
     private final InteractionService service;
     private final InteractionMapper mapper;
+
+    public InteractionController(InteractionService service, InteractionMapper mapper) {
+        this.service = service;
+        this.mapper = mapper;
+    }
 
     @PostMapping("/videos/{videoId}/play")
     public ApiResponse<Boolean> play(@PathVariable Long videoId, @RequestHeader("Idempotency-Key") String requestId) {

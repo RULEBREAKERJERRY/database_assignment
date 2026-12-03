@@ -3,7 +3,6 @@ package com.example.shortvideo.video;
 import com.example.shortvideo.common.api.PageResult;
 import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.SecurityUtils;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +18,12 @@ import java.util.Map;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class VideoService {
     private final VideoMapper videoMapper;
+
+    public VideoService(VideoMapper videoMapper) {
+        this.videoMapper = videoMapper;
+    }
 
     @Value("${app.storage.video-directory}")
     private String videoDirectory;

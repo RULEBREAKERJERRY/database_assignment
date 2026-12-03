@@ -22,5 +22,200 @@
           (SELECT COUNT(*) FROM share_records WHERE user_id=#{userId}) AS active_share_count,
           (SELECT COUNT(*) FROM comments WHERE user_id=#{userId} AND is_deleted=FALSE) AS active_comment_count
     </select>
-</mapper>
 
+    <select id="platformSummary" resultType="map">
+        SELECT
+          (SELECT COUNT(*) FROM videos WHERE status='PUBLISHED') AS published_video_count,
+          (SELECT COUNT(*) FROM videos WHERE status='DELETED') AS deleted_video_count,
+          (SELECT COUNT(*) FROM users WHERE status='ACTIVE') AS active_user_count,
+          (SELECT COUNT(*) FROM play_records) AS total_play_count,
+          (SELECT COUNT(DISTINCT user_id) FROM play_records) AS unique_viewer_count,
+          (SELECT COUNT(*) FROM video_likes l JOIN videos v ON v.id=l.video_id WHERE v.status='PUBLISHED') AS current_like_count,
+          (SELECT COUNT(*) FROM video_favorites f JOIN videos v ON v.id=f.video_id WHERE v.status='PUBLISHED') AS current_favorite_count,
+          (SELECT COUNT(*) FROM share_records) AS total_share_count,
+          (SELECT COUNT(*) FROM comments WHERE is_deleted=FALSE) AS valid_comment_count,
+          (SELECT COUNT(*) FROM follow_relations) AS follow_relation_count
+    </select>
+
+    <!-- 递归 CTE 生成连续日期轴 + 每日播放量与去重观看人数聚合 -->
+    <select id="dailyPlayTrend" resultType="map">
+        WITH RECURSIVE date_seq(play_date) AS (
+            SELECT DATE_SUB(CURDATE(), INTERVAL (#{days} - 1) DAY)
+            UNION ALL
+            SELECT DATE_ADD(play_date, INTERVAL 1 DAY)
+            FROM date_seq
+            WHERE play_date &lt; CURDATE()
+        ),
+        daily_agg AS (
+            SELECT DATE(started_at) AS play_date,
+                   COUNT(*) AS play_count,
+                   COUNT(DISTINCT user_id) AS unique_viewer_count
+            FROM play_records
+            WHERE started_at &gt;= DATE_SUB(CURDATE(), INTERVAL (#{days} - 1) DAY)
+            GROUP BY DATE(started_at)
+        )
+        SELECT DATE_FORMAT(ds.play_date, '%m-%d') AS label,
+               DATE_FORMAT(ds.play_date, '%Y-%m-%d') AS play_date,
+               COALESCE(da.play_count, 0) AS play_count,
+               COALESCE(da.unique_viewer_count, 0) AS unique_viewer_count
+        FROM date_seq ds
+        LEFT JOIN daily_agg da ON da.play_date = ds.play_date
+        ORDER BY ds.play_date ASC
+    </select>
+
+    <!-- 窗口函数 SUM() OVER () 计算各分类播放量及全站占比 -->
+    <select id="categoryPlayShare" resultType="map">
+        WITH cat_base AS (
+            SELECT vc.id AS category_id,
+                   vc.name AS category_name,
+                   vc.sort_order,
+                   COUNT(DISTINCT v.id) AS video_count,
+                   COALESCE(SUM(s.play_count), 0) AS play_count,
+                   COALESCE(SUM(s.current_like_count), 0) AS like_count,
+                   COALESCE(SUM(s.valid_comment_count), 0) AS comment_count
+            FROM video_categories vc
+            LEFT JOIN videos v ON v.category_id = vc.id AND v.status = 'PUBLISHED'
+            LEFT JOIN v_video_statistics s ON s.video_id = v.id
+            GROUP BY vc.id, vc.name, vc.sort_order
+        )
+        SELECT category_id,
+               category_name,
+               video_count,
+               play_count,
+               like_count,
+               comment_count,
+               SUM(play_count) OVER () AS grand_total_plays,
+               COALESCE(ROUND(play_count * 100.0 / NULLIF(SUM(play_count) OVER (), 0), 1), 0) AS share_pct
+        FROM cat_base
+        ORDER BY play_count DESC, sort_order ASC
+    </select>
+
+    <!-- 窗口函数 ROW_NUMBER() OVER (PARTITION BY category_id) 计算各分类播放 Top 3 -->
+    <select id="categoryTopVideos" resultType="map">
+        WITH ranked AS (
+            SELECT v.id AS video_id,
+                   v.title,
+                   v.file_path,
+                   v.category_id,
+                   vc.name AS category_name,
+                   v.author_id,
+                   u.nickname AS author_name,
+                   COUNT(p.id) AS play_count,
+                   (SELECT COUNT(*) FROM video_likes l WHERE l.video_id = v.id) AS like_count,
+                   (SELECT COUNT(*) FROM comments c WHERE c.video_id = v.id AND c.is_deleted = FALSE) AS comment_count,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY v.category_id
+                       ORDER BY COUNT(p.id) DESC, v.id ASC
+                   ) AS rank_in_category
+            FROM videos v
+            JOIN video_categories vc ON vc.id = v.category_id
+            JOIN users u ON u.id = v.author_id
+            LEFT JOIN play_records p ON p.video_id = v.id
+            WHERE v.status = 'PUBLISHED'
+            GROUP BY v.id, v.title, v.file_path, v.category_id, vc.name, v.author_id, u.nickname
+        )
+        SELECT *
+        FROM ranked
+        WHERE rank_in_category &lt;= 3
+        ORDER BY play_count DESC, category_id ASC, rank_in_category ASC
+    </select>
+
+    <!-- 近七天至少在三个不同日期观看过视频的活跃观众 -->
+    <select id="loyalViewers" resultType="map">
+        SELECT u.id AS user_id,
+               u.username,
+               u.nickname,
+               COUNT(DISTINCT DATE(p.started_at)) AS watched_days,
+               COUNT(p.id) AS recent_plays
+        FROM users u
+        JOIN play_records p ON p.user_id = u.id
+        WHERE p.started_at &gt;= DATE_SUB(NOW(), INTERVAL 7 DAY)
+        GROUP BY u.id, u.username, u.nickname
+        HAVING COUNT(DISTINCT DATE(p.started_at)) &gt;= 3
+        ORDER BY watched_days DESC, recent_plays DESC, u.id ASC
+        LIMIT 10
+    </select>
+
+    <!-- 创作者作品产出与播放汇总（含逻辑删除作品保留统计） -->
+    <select id="authorLeaderboard" resultType="map">
+        SELECT u.id AS author_id,
+               u.username,
+               u.nickname,
+               COUNT(DISTINCT CASE WHEN v.status = 'PUBLISHED' THEN v.id END) AS published_count,
+               COUNT(DISTINCT CASE WHEN v.status = 'DELETED' THEN v.id END) AS deleted_count,
+               COUNT(p.id) AS total_plays,
+               (SELECT COUNT(*) FROM follow_relations f WHERE f.followed_id = u.id) AS follower_count
+        FROM users u
+        LEFT JOIN videos v ON v.author_id = u.id
+        LEFT JOIN play_records p ON p.video_id = v.id
+        WHERE u.role = 'USER'
+        GROUP BY u.id, u.username, u.nickname
+        ORDER BY total_plays DESC, published_count DESC, u.id ASC
+        LIMIT 8
+    </select>
+
+    <!-- 递归 CTE：二度关注推荐（好友关注的人，排除本人及已直接关注对象） -->
+    <select id="secondDegreeRecommendations" resultType="map">
+        WITH RECURSIVE reach AS (
+            SELECT f.follower_id AS origin_id,
+                   f.followed_id AS node_id,
+                   f.followed_id AS bridge_id,
+                   1 AS depth
+            FROM follow_relations f
+            WHERE f.follower_id = #{userId}
+            UNION
+            SELECT r.origin_id,
+                   f.followed_id AS node_id,
+                   r.bridge_id AS bridge_id,
+                   r.depth + 1 AS depth
+            FROM reach r
+            JOIN follow_relations f ON f.follower_id = r.node_id
+            WHERE r.depth &lt; 2
+        )
+        SELECT u.id AS user_id,
+               u.username,
+               u.nickname,
+               u.bio,
+               COUNT(*) AS reach_paths,
+               GROUP_CONCAT(DISTINCT b.nickname ORDER BY b.nickname SEPARATOR '、') AS bridge_names,
+               (SELECT COUNT(*) FROM follow_relations fr WHERE fr.followed_id = u.id) AS follower_count,
+               (SELECT COUNT(*) FROM videos v WHERE v.author_id = u.id AND v.status = 'PUBLISHED') AS video_count
+        FROM reach r
+        JOIN users u ON u.id = r.node_id
+        JOIN users b ON b.id = r.bridge_id
+        WHERE r.depth = 2
+          AND r.node_id &lt;&gt; #{userId}
+          AND NOT EXISTS (
+              SELECT 1 FROM follow_relations d
+              WHERE d.follower_id = #{userId} AND d.followed_id = r.node_id
+          )
+        GROUP BY u.id, u.username, u.nickname, u.bio
+        ORDER BY reach_paths DESC, follower_count DESC, u.id ASC
+        LIMIT 8
+    </select>
+
+    <!-- CTE：共同关注同好发现 -->
+    <select id="commonFollowRecommendations" resultType="map">
+        WITH my_follows AS (
+            SELECT followed_id FROM follow_relations WHERE follower_id = #{userId}
+        )
+        SELECT u.id AS user_id,
+               u.username,
+               u.nickname,
+               u.bio,
+               COUNT(*) AS common_count,
+               GROUP_CONCAT(DISTINCT target.nickname ORDER BY target.nickname SEPARATOR '、') AS common_targets,
+               EXISTS (
+                   SELECT 1 FROM follow_relations d
+                   WHERE d.follower_id = #{userId} AND d.followed_id = u.id
+               ) AS already_following
+        FROM follow_relations f
+        JOIN my_follows mf ON mf.followed_id = f.followed_id
+        JOIN users u ON u.id = f.follower_id
+        JOIN users target ON target.id = f.followed_id
+        WHERE f.follower_id &lt;&gt; #{userId}
+        GROUP BY u.id, u.username, u.nickname, u.bio
+        ORDER BY common_count DESC, u.id ASC
+        LIMIT 8
+    </select>
+</mapper>

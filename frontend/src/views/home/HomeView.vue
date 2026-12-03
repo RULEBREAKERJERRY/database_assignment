@@ -1,21 +1,27 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import http, { dataOf } from '../../api/http'
+import { ElMessage } from 'element-plus'
+import http, { dataOf, requestId } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
 import VideoCard from '../../components/VideoCard.vue'
 import VideoCover from '../../components/VideoCover.vue'
+import { useAuthStore } from '../../stores/auth'
 import type { DataRow, PageResult } from '../../types'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 
 const videos = ref<DataRow[]>([])
 const showcaseVideos = ref<DataRow[]>([])
 const categories = ref<DataRow[]>([])
 const authorOptions = ref<DataRow[]>([])
+const secondDegreeCreators = ref<DataRow[]>([])
+const recPerspective = ref<DataRow | null>(null)
+const followBusyId = ref<number | null>(null)
 const total = ref(0)
 const platformTotal = ref(0)
 const loading = ref(false)
@@ -71,6 +77,31 @@ async function searchAuthors(keyword = '') {
     )
   } finally {
     authorLoading.value = false
+  }
+}
+
+async function loadSecondDegree() {
+  try {
+    const res = dataOf<DataRow>(await http.get('/statistics/recommendations'))
+    recPerspective.value = res.perspectiveUser || null
+    secondDegreeCreators.value = (res.secondDegree || []).slice(0, 4)
+  } catch {
+    secondDegreeCreators.value = []
+  }
+}
+
+async function quickFollow(uid: number, nickname: string) {
+  if (!auth.loggedIn) {
+    ElMessage.warning('请先登录账号')
+    return
+  }
+  followBusyId.value = uid
+  try {
+    await http.post(`/follows/${uid}`, null, { headers: { 'Idempotency-Key': requestId() } })
+    ElMessage.success(`已关注 ${nickname}`)
+    await loadSecondDegree()
+  } finally {
+    followBusyId.value = null
   }
 }
 
@@ -140,7 +171,7 @@ watch(
 
 onMounted(async () => {
   categories.value = dataOf<DataRow[]>(await http.get('/categories'))
-  await searchAuthors()
+  await Promise.all([searchAuthors(), loadSecondDegree()])
 
   if (typeof route.query.keyword === 'string') {
     filters.keyword = route.query.keyword
@@ -220,7 +251,9 @@ onMounted(async () => {
         <div class="hot-rank-panel">
           <div class="hot-header">
             <strong><AppIcon name="flame" :size="16" />热门播放榜</strong>
-            <span>实时明细聚合</span>
+            <router-link to="/analytics" class="analytics-entry">
+              数据洞察 <AppIcon name="arrow-right" :size="12" />
+            </router-link>
           </div>
           <div class="hot-list">
             <router-link
@@ -235,6 +268,46 @@ onMounted(async () => {
           </div>
         </div>
       </aside>
+    </section>
+
+    <!-- Second-Degree Creator Discovery Strip (WITH RECURSIVE) -->
+    <section v-if="showHero && secondDegreeCreators.length" class="rec-strip" aria-label="二度关注推荐">
+      <div class="rec-strip-head">
+        <div class="rec-strip-title">
+          <AppIcon name="network" :size="16" />
+          <strong>可能认识的创作者</strong>
+          <span v-if="recPerspective">
+            基于 {{ recPerspective.nickname }} 的二度关注链（<code>WITH RECURSIVE</code>）
+          </span>
+        </div>
+        <router-link to="/analytics" class="rec-more">
+          社交图谱实验室 <AppIcon name="arrow-right" :size="13" />
+        </router-link>
+      </div>
+
+      <div class="rec-strip-grid">
+        <div v-for="u in secondDegreeCreators" :key="get(u, 'userId', 'user_id')" class="rec-pill-card">
+          <router-link :to="`/users/${get(u, 'userId', 'user_id')}`">
+            <UserAvatar :name="u.nickname" :size="38" />
+          </router-link>
+          <div class="rec-pill-info">
+            <router-link :to="`/users/${get(u, 'userId', 'user_id')}`">{{ u.nickname }}</router-link>
+            <small>经由 {{ get(u, 'bridgeNames', 'bridge_names') }} 关注</small>
+          </div>
+          <el-button
+            v-if="auth.loggedIn && recPerspective && (recPerspective.isCurrentSessionUser ?? recPerspective.is_current_session_user)"
+            size="small"
+            type="primary"
+            plain
+            :loading="followBusyId === Number(get(u, 'userId', 'user_id'))"
+            @click="quickFollow(Number(get(u, 'userId', 'user_id')), u.nickname)">
+            + 关注
+          </el-button>
+          <router-link v-else :to="`/users/${get(u, 'userId', 'user_id')}`" class="rec-view-btn">
+            查看
+          </router-link>
+        </div>
+      </div>
     </section>
 
     <!-- Channel Strip & Filter Bar -->
@@ -520,10 +593,102 @@ onMounted(async () => {
   font-weight: 700;
 }
 .hot-header strong :deep(svg) { color: var(--brand); }
-.hot-header span {
-  color: var(--muted-light);
-  font-size: 11.5px;
+.analytics-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--brand-deep);
+  font-size: 12px;
+  font-weight: 650;
 }
+.analytics-entry:hover { text-decoration: underline; }
+
+/* Second-Degree Strip */
+.rec-strip {
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+.rec-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.rec-strip-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+}
+.rec-strip-title :deep(svg) { color: var(--brand); }
+.rec-strip-title span { color: var(--muted); font-size: 12px; }
+.rec-strip-title code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.rec-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--brand-deep);
+  font-size: 12px;
+  font-weight: 650;
+}
+.rec-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 10px;
+}
+.rec-pill-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-hover);
+}
+.rec-pill-info { min-width: 0; }
+.rec-pill-info a {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-pill-info a:hover { color: var(--brand-deep); }
+.rec-pill-info small {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rec-view-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.rec-view-btn:hover { border-color: var(--brand); color: var(--brand-deep); }
 .hot-list {
   display: grid;
   gap: 4px;

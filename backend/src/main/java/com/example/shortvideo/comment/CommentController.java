@@ -2,17 +2,18 @@ package com.example.shortvideo.comment;
 
 import com.example.shortvideo.common.api.ApiResponse;
 import com.example.shortvideo.common.api.PageResult;
-import lombok.Data;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@RequiredArgsConstructor
 public class CommentController {
     private final CommentService service;
+
+    public CommentController(CommentService service) {
+        this.service = service;
+    }
 
     @GetMapping("/videos/{videoId}/comments")
     public ApiResponse<PageResult<Map<String, Object>>> list(@PathVariable Long videoId,
@@ -32,9 +33,11 @@ public class CommentController {
         return ApiResponse.ok();
     }
 
-    @Data
     public static class CommentRequest {
         private String content;
+
+        public String getContent() { return content; }
+        public void setContent(String content) { this.content = content; }
     }
 }
 

@@ -3,16 +3,19 @@ package com.example.shortvideo.follow;
 import com.example.shortvideo.common.exception.BusinessException;
 import com.example.shortvideo.security.SecurityUtils;
 import com.example.shortvideo.user.UserMapper;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
-@RequiredArgsConstructor
 public class FollowService {
     private final FollowMapper followMapper;
     private final UserMapper userMapper;
+
+    public FollowService(FollowMapper followMapper, UserMapper userMapper) {
+        this.followMapper = followMapper;
+        this.userMapper = userMapper;
+    }
 
     @Transactional
     public void follow(Long targetId, String requestId) {
