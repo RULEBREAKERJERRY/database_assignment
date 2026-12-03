@@ -47,7 +47,11 @@ const rankedShowcase = computed(() =>
 const featuredVideo = computed(() => rankedShowcase.value[0])
 const hotList = computed(() => rankedShowcase.value.slice(0, 5))
 
+let latestVideoRequest = 0
+let latestAuthorRequest = 0
+
 async function load() {
+  const request = ++latestVideoRequest
   loading.value = true
   try {
     const params = {
@@ -58,6 +62,7 @@ async function load() {
       size: filters.size
     }
     const result = dataOf<PageResult<DataRow>>(await http.get('/videos', { params }))
+    if (request !== latestVideoRequest) return
     videos.value = result.items
     total.value = result.total
     if (!hasActiveFilter.value) {
@@ -65,18 +70,20 @@ async function load() {
       if (filters.page === 1) showcaseVideos.value = result.items
     }
   } finally {
-    loading.value = false
+    if (request === latestVideoRequest) loading.value = false
   }
 }
 
 async function searchAuthors(keyword = '') {
+  const request = ++latestAuthorRequest
   authorLoading.value = true
   try {
-    authorOptions.value = dataOf<DataRow[]>(
+    const options = dataOf<DataRow[]>(
       await http.get('/users', { params: { keyword: keyword || undefined, limit: 20 } })
     )
+    if (request === latestAuthorRequest) authorOptions.value = options
   } finally {
-    authorLoading.value = false
+    if (request === latestAuthorRequest) authorLoading.value = false
   }
 }
 

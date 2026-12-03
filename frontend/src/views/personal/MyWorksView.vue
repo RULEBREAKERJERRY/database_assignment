@@ -66,11 +66,12 @@ async function save() {
 }
 
 async function remove(row: DataRow) {
-  await ElMessageBox.confirm(`确认删除“${row.title}”？删除后作品将停止公开，且无法恢复。已有互动记录会保留。`, '删除作品', {
+  const confirmed = await ElMessageBox.confirm(`确认删除“${row.title}”？删除后作品将停止公开，且无法恢复。已有互动记录会保留。`, '删除作品', {
     confirmButtonText: '确认删除',
     cancelButtonText: '取消',
     type: 'warning'
-  })
+  }).then(() => true, () => false)
+  if (!confirmed) return
   deletingId.value = row.id
   try {
     await http.delete(`/videos/${row.id}`)
