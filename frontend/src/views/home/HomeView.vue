@@ -124,6 +124,7 @@ async function searchAuthors(keyword = '') {
 }
 
 async function loadSecondDegree() {
+  if (!auth.isAdmin) return
   try {
     const res = dataOf<DataRow>(await http.get('/statistics/recommendations'))
     recPerspective.value = res.perspectiveUser || null
@@ -212,9 +213,13 @@ watch(
   }
 )
 
+watch(() => auth.isAdmin, () => {
+  void loadSecondDegree()
+}, { immediate: true })
+
 onMounted(async () => {
   categories.value = dataOf<DataRow[]>(await http.get('/categories'))
-  await Promise.all([searchAuthors(), loadSecondDegree()])
+  await searchAuthors()
 
   if (typeof route.query.keyword === 'string') {
     filters.keyword = route.query.keyword
@@ -294,7 +299,7 @@ onMounted(async () => {
         <div class="hot-rank-panel">
           <div class="hot-header">
             <strong><AppIcon name="flame" :size="16" />热门播放榜</strong>
-            <router-link to="/analytics" class="analytics-entry">
+            <router-link v-if="auth.isAdmin" to="/analytics" class="analytics-entry">
               数据洞察 <AppIcon name="arrow-right" :size="12" />
             </router-link>
           </div>
@@ -314,7 +319,7 @@ onMounted(async () => {
     </section>
 
     <!-- Second-Degree Creator Discovery Strip (WITH RECURSIVE) -->
-    <section v-if="showHero && secondDegreeCreators.length" class="rec-strip" aria-label="创作者推荐">
+    <section v-if="auth.isAdmin && showHero && secondDegreeCreators.length" class="rec-strip" aria-label="创作者推荐">
       <div class="rec-strip-head">
         <div class="rec-strip-title">
           <AppIcon name="network" :size="16" />
@@ -487,7 +492,7 @@ onMounted(async () => {
   padding: 4px 11px;
   border-radius: 999px;
   background: var(--cta-bg);
-  color: var(--on-brand);
+  color: var(--on-brand-fill);
   font-size: 12px;
   font-weight: 650;
   box-shadow: 0 4px 12px var(--brand-glow);
@@ -818,7 +823,7 @@ onMounted(async () => {
 }
 .category-strip button.active {
   background: var(--brand);
-  color: var(--on-brand);
+  color: var(--on-brand-fill);
   box-shadow: 0 4px 10px var(--brand-glow);
 }
 

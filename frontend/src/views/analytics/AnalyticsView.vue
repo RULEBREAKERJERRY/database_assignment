@@ -427,7 +427,7 @@ onMounted(() => {
 }
 .range-pills button.active {
   background: var(--brand);
-  color: var(--on-brand);
+  color: var(--on-brand-fill);
   box-shadow: 0 4px 10px var(--brand-glow);
 }
 
@@ -546,7 +546,7 @@ onMounted(() => {
 .perspective-bar button.active {
   border-color: var(--brand);
   background: var(--brand);
-  color: var(--on-brand);
+  color: var(--on-brand-fill);
 }
 
 .graph-columns {
@@ -661,7 +661,7 @@ onMounted(() => {
 }
 .cat-filter-strip button.active {
   background: var(--brand);
-  color: var(--on-brand);
+  color: var(--on-brand-fill);
 }
 
 .top3-grid {
@@ -696,7 +696,7 @@ onMounted(() => {
   font-size: 11px;
   font-weight: 700;
 }
-.medal.m-1 { background: var(--cta-bg); color: var(--on-brand); }
+.medal.m-1 { background: var(--cta-bg); color: var(--on-brand-fill); }
 .medal.m-2 { background: linear-gradient(135deg, #f59e0b, #d97706); }
 .medal.m-3 {
   background: linear-gradient(

@@ -423,7 +423,7 @@ onMounted(() => {
 }
 .quick-type-strip button.active {
   background: var(--brand);
-  color: var(--on-brand);
+  color: var(--on-brand-fill);
 }
 
 .filter-grid {

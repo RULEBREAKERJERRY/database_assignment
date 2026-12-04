@@ -31,10 +31,11 @@ interface NavItem {
   badge?: string
 }
 
-const discoverLinks: NavItem[] = [
-  { to: '/', label: '发现广场', icon: 'compass' },
-  { to: '/analytics', label: '数据洞察', icon: 'chart' }
-]
+const discoverLinks = computed<NavItem[]>(() => {
+  const links: NavItem[] = [{ to: '/', label: '发现广场', icon: 'compass' }]
+  if (auth.isAdmin) links.push({ to: '/analytics', label: '数据洞察', icon: 'chart', badge: 'ADMIN' })
+  return links
+})
 
 const studioLinks = computed<NavItem[]>(() => [
   { to: '/upload', label: '投稿发布', icon: 'upload', authOnly: true },
@@ -111,6 +112,7 @@ function logout() {
             :title="collapsed ? item.label : undefined">
             <AppIcon :name="item.icon" :size="18" />
             <span v-show="!collapsed">{{ item.label }}</span>
+            <span v-if="item.badge && !collapsed" class="side-badge">{{ item.badge }}</span>
           </router-link>
         </div>
 
@@ -139,7 +141,7 @@ function logout() {
             :title="collapsed ? item.label : undefined">
             <AppIcon :name="item.icon" :size="18" />
             <span v-show="!collapsed">{{ item.label }}</span>
-            <em v-if="item.badge && !collapsed" class="side-badge">{{ item.badge }}</em>
+            <span v-if="item.badge && !collapsed" class="side-badge">{{ item.badge }}</span>
           </router-link>
         </div>
       </div>
@@ -237,7 +239,7 @@ function logout() {
         <router-link to="/" :class="{ active: isActive('/') }">
           <AppIcon name="compass" :size="16" />发现
         </router-link>
-        <router-link to="/analytics" :class="{ active: isActive('/analytics') }">
+        <router-link v-if="auth.isAdmin" to="/analytics" :class="{ active: isActive('/analytics') }">
           <AppIcon name="chart" :size="16" />洞察
         </router-link>
         <router-link to="/upload" :class="{ active: isActive('/upload') }">

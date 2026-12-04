@@ -36,7 +36,8 @@ public class SecurityConfig {
                 .and().sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and().authorizeRequests()
                 .antMatchers("/api/auth/**", "/media/**", "/error").permitAll()
-                .antMatchers(HttpMethod.GET, "/api/videos/**", "/api/categories", "/api/users/**", "/api/statistics/**").permitAll()
+                .antMatchers("/api/statistics/**").hasRole("ADMIN")
+                .antMatchers(HttpMethod.GET, "/api/videos/**", "/api/categories", "/api/users/**").permitAll()
                 .anyRequest().authenticated()
                 .and().addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

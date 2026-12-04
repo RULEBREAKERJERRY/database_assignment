@@ -464,7 +464,7 @@ async function submit() {
 .bili-btn.primary {
   border: 0;
   background: color-mix(in srgb, var(--brand) 52%, var(--surface));
-  color: var(--on-brand);
+  color: var(--on-brand-fill);
 }
 .bili-btn.primary.is-ready {
   background: var(--brand);

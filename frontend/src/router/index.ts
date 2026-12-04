@@ -14,7 +14,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: HomeView },
-    { path: '/analytics', component: AnalyticsView },
+    { path: '/analytics', component: AnalyticsView, meta: { admin: true } },
     { path: '/login', component: LoginView },
     { path: '/videos/:id', component: VideoDetailView },
     { path: '/upload', component: UploadView, meta: { auth: true } },
@@ -26,6 +26,11 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from) => {
+  if (to.meta.admin) {
+    const auth = useAuthStore()
+    if (!auth.loggedIn || !auth.isAdmin) return '/'
+  }
+
   if (to.meta.auth && !localStorage.getItem('token')) {
     if (from.matched.length > 0 && from.path !== '/login') {
       useAuthStore().openAuth('login', to.fullPath)

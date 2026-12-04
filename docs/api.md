@@ -42,8 +42,8 @@ Idempotency-Key: <UUID>
 | GET | `/api/admin/behaviors` | 管理员全局行为查询，分页 |
 | GET | `/api/videos/{id}/statistics` | 视频统计 |
 | GET | `/api/users/{id}/statistics` | 用户统计 |
-| GET | `/api/statistics/overview?days=14` | 数据洞察总览（连续日期趋势、窗口函数分区占比与各分区 Top3、活跃观众与创作者榜） |
-| GET | `/api/statistics/recommendations?userId=` | 社交关系图谱推荐（`WITH RECURSIVE` 二度关注路径与中间桥梁好友 + CTE 共同关注） |
+| GET | `/api/statistics/overview?days=14` | 管理员数据洞察总览（连续日期趋势、窗口函数分区占比与各分区 Top3、活跃观众与创作者榜，仅 `ADMIN`） |
+| GET | `/api/statistics/recommendations?userId=` | 管理员社交关系图谱推荐（`WITH RECURSIVE` 二度关注路径与中间桥梁好友 + CTE 共同关注，仅 `ADMIN`） |
 | GET | `/api/admin/videos/{id}/audit` | 管理员查看单作品触发器审计记录（仅 `ADMIN`） |
 | GET | `/api/admin/video-audits?videoId=` | 管理员查看全站触发器状态审计台账（仅 `ADMIN`） |
 | GET | `/api/videos/{id}/audit-trail` | 作品作者或管理员查看单作品完整状态迁移时间线 |
