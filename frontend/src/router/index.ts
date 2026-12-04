@@ -8,6 +8,7 @@ import PersonalCenterView from '../views/personal/PersonalCenterView.vue'
 import MyWorksView from '../views/personal/MyWorksView.vue'
 import BehaviorView from '../views/admin/BehaviorView.vue'
 import AnalyticsView from '../views/analytics/AnalyticsView.vue'
+import { useAuthStore } from '../stores/auth'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -24,8 +25,12 @@ const router = createRouter({
   ]
 })
 
-router.beforeEach(to => {
+router.beforeEach((to, from) => {
   if (to.meta.auth && !localStorage.getItem('token')) {
+    if (from.matched.length > 0 && from.path !== '/login') {
+      useAuthStore().openAuth('login', to.fullPath)
+      return false
+    }
     return { path: '/login', query: { redirect: to.fullPath } }
   }
 })

@@ -8,10 +8,10 @@ public final class AuthDtos {
 
     public static class RegisterRequest {
         @NotBlank(message = "账号不能为空")
-        @Size(min = 3, max = 50, message = "账号长度应为3至50个字符")
+        @Size(max = 32, message = "账号长度不能超过32位")
         private String username;
         @NotBlank(message = "密码不能为空")
-        @Size(min = 6, max = 72, message = "密码长度应为6至72个字符")
+        @Size(min = 8, max = 16, message = "密码长度应为8至16位")
         private String password;
         @Size(max = 255, message = "简介不能超过255个字符")
         private String bio = "";

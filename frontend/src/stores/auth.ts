@@ -8,11 +8,17 @@ export interface SessionUser {
   role: 'USER' | 'ADMIN'
 }
 
+export type AuthMode = 'login' | 'register'
+
 export const useAuthStore = defineStore('auth', () => {
   const saved = localStorage.getItem('user')
   const user = ref<SessionUser | null>(saved ? JSON.parse(saved) : null)
   const loggedIn = computed(() => !!user.value && !!localStorage.getItem('token'))
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
+
+  const dialogVisible = ref(false)
+  const dialogMode = ref<AuthMode>('login')
+  const pendingRedirect = ref<string | null>(null)
 
   function save(token: string, nextUser: SessionUser) {
     localStorage.setItem('token', token)
@@ -26,6 +32,27 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, loggedIn, isAdmin, save, logout }
-})
+  function openAuth(mode: AuthMode = 'login', redirect?: string) {
+    dialogMode.value = mode
+    pendingRedirect.value = redirect ?? null
+    dialogVisible.value = true
+  }
 
+  function closeAuth() {
+    dialogVisible.value = false
+    pendingRedirect.value = null
+  }
+
+  return {
+    user,
+    loggedIn,
+    isAdmin,
+    dialogVisible,
+    dialogMode,
+    pendingRedirect,
+    save,
+    logout,
+    openAuth,
+    closeAuth
+  }
+})

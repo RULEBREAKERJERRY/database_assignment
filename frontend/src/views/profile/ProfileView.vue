@@ -81,7 +81,7 @@ async function load() {
 
 async function toggleFollow() {
   if (!auth.loggedIn) {
-    ElMessage.warning('请先登录')
+    auth.openAuth('login')
     return
   }
   followBusy.value = true
@@ -102,6 +102,9 @@ async function toggleFollow() {
 
 onMounted(load)
 watch(() => route.params.id, load)
+watch(() => auth.user?.userId, uid => {
+  if (uid) load()
+})
 </script>
 
 <template>

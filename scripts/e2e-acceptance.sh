@@ -177,7 +177,7 @@ DEL_OTHER=$(api -o /dev/null -w '%{http_code}' -X DELETE "$BASE/api/videos/$VID"
 check "B 删除他人作品被拒绝(HTTP)" "403" "$DEL_OTHER"
 
 ADMIN_TOKEN=$(api -X POST "$BASE/api/auth/login" \
-  -d '{"username":"光流值班员","password":"password"}' | jq -r '.data.token')
+  -d '{"username":"图哔哩值班员","password":"password"}' | jq -r '.data.token')
 ADM=$(api -o /dev/null -w '%{http_code}' "$BASE/api/admin/behaviors?videoId=$VID&size=100" \
   -H "Authorization: Bearer $ADMIN_TOKEN")
 check "管理员查询全局行为(HTTP)" "200" "$ADM"

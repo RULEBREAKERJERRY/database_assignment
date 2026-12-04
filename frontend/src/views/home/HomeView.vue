@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import http, { dataOf, requestId } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
 import EmptyState from '../../components/EmptyState.vue'
+import InfiniteScrollSentinel from '../../components/InfiniteScrollSentinel.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
 import VideoCard from '../../components/VideoCard.vue'
 import VideoCover from '../../components/VideoCover.vue'
@@ -25,6 +26,8 @@ const followBusyId = ref<number | null>(null)
 const total = ref(0)
 const platformTotal = ref(0)
 const loading = ref(false)
+const loadingMore = ref(false)
+const reachedEnd = ref(false)
 const authorLoading = ref(false)
 
 const filters = reactive({
@@ -37,7 +40,8 @@ const filters = reactive({
 
 const get = (row: DataRow, camel: string, snake: string) => row[camel] ?? row[snake] ?? 0
 const hasActiveFilter = computed(() => Boolean(filters.keyword || filters.categoryId || filters.authorId))
-const showHero = computed(() => !hasActiveFilter.value && filters.page === 1 && showcaseVideos.value.length > 0)
+const showHero = computed(() => !hasActiveFilter.value && showcaseVideos.value.length > 0)
+const hasMore = computed(() => !reachedEnd.value && videos.value.length < total.value)
 
 const rankedShowcase = computed(() =>
   [...showcaseVideos.value].sort(
@@ -52,25 +56,57 @@ let latestAuthorRequest = 0
 
 async function load() {
   const request = ++latestVideoRequest
+  filters.page = 1
+  reachedEnd.value = false
   loading.value = true
+  loadingMore.value = false
   try {
     const params = {
       keyword: filters.keyword || undefined,
       categoryId: filters.categoryId,
       authorId: filters.authorId,
-      page: filters.page,
+      page: 1,
       size: filters.size
     }
     const result = dataOf<PageResult<DataRow>>(await http.get('/videos', { params }))
     if (request !== latestVideoRequest) return
     videos.value = result.items
     total.value = result.total
+    reachedEnd.value = result.items.length < filters.size || videos.value.length >= result.total
     if (!hasActiveFilter.value) {
       platformTotal.value = result.total
-      if (filters.page === 1) showcaseVideos.value = result.items
+      showcaseVideos.value = result.items
     }
   } finally {
     if (request === latestVideoRequest) loading.value = false
+  }
+}
+
+async function loadMore() {
+  if (loading.value || loadingMore.value || !hasMore.value) return
+  const request = ++latestVideoRequest
+  const nextPage = filters.page + 1
+  loadingMore.value = true
+  try {
+    const params = {
+      keyword: filters.keyword || undefined,
+      categoryId: filters.categoryId,
+      authorId: filters.authorId,
+      page: nextPage,
+      size: filters.size
+    }
+    const result = dataOf<PageResult<DataRow>>(await http.get('/videos', { params }))
+    if (request !== latestVideoRequest) return
+    const seen = new Set(videos.value.map(item => item.id))
+    const fresh = result.items.filter(item => !seen.has(item.id))
+    videos.value = [...videos.value, ...fresh]
+    filters.page = nextPage
+    total.value = result.total
+    if (result.items.length < filters.size || fresh.length === 0 || videos.value.length >= result.total) {
+      reachedEnd.value = true
+    }
+  } finally {
+    if (request === latestVideoRequest) loadingMore.value = false
   }
 }
 
@@ -99,7 +135,7 @@ async function loadSecondDegree() {
 
 async function quickFollow(uid: number, nickname: string) {
   if (!auth.loggedIn) {
-    ElMessage.warning('请先登录账号')
+    auth.openAuth('login')
     return
   }
   followBusyId.value = uid
@@ -389,14 +425,12 @@ onMounted(async () => {
       </EmptyState>
     </section>
 
-    <el-pagination
-      v-if="total > filters.size"
-      background
-      layout="total, prev, pager, next"
-      :total="total"
-      :page-size="filters.size"
-      v-model:current-page="filters.page"
-      @current-change="load" />
+    <InfiniteScrollSentinel
+      :has-more="hasMore"
+      :loading="loading || loadingMore"
+      :count="videos.length"
+      end-text="已经滑到底啦，没有更多作品了"
+      @load-more="loadMore" />
   </div>
 </template>
 
@@ -840,7 +874,6 @@ onMounted(async () => {
 }
 
 .results { min-height: 240px; }
-.el-pagination { margin-top: 28px; }
 
 @media (max-width: 1080px) {
   .hero-bento { grid-template-columns: 1fr; }

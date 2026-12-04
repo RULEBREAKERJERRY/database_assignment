@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import AuthDialog from './components/AuthDialog.vue'
 import ThemeSelect from './components/ThemeSelect.vue'
 import AppIcon, { type IconName } from './components/AppIcon.vue'
 import UserAvatar from './components/UserAvatar.vue'
@@ -87,13 +88,13 @@ function logout() {
   <div v-else class="workspace-shell" :class="{ 'is-collapsed': collapsed }">
     <aside class="app-sidebar" aria-label="侧边主导航">
       <div class="sidebar-brand">
-        <router-link to="/" class="brand" aria-label="光流 LightStream">
+        <router-link to="/" class="brand" aria-label="图哔哩 Tubili">
           <span class="brand-mark" aria-hidden="true">
             <AppIcon name="play" :size="15" />
           </span>
           <div v-show="!collapsed" class="brand-copy">
-            <strong>光流</strong>
-            <span>LightStream</span>
+            <strong>图哔哩</strong>
+            <span>Tubili</span>
           </div>
         </router-link>
       </div>
@@ -155,10 +156,15 @@ function logout() {
             <span>{{ auth.isAdmin ? '平台管理员' : `@${auth.user.username}` }}</span>
           </div>
         </router-link>
-        <router-link v-else to="/login" class="sidebar-login-card" :title="collapsed ? '登录 / 注册' : undefined">
+        <a
+          v-else
+          href="/login"
+          class="sidebar-login-card"
+          :title="collapsed ? '登录 / 注册' : undefined"
+          @click.prevent="auth.openAuth('login')">
           <AppIcon name="user" :size="17" />
           <span v-show="!collapsed">登录体验完整互动</span>
-        </router-link>
+        </a>
       </div>
     </aside>
 
@@ -175,7 +181,7 @@ function logout() {
 
           <router-link to="/" class="mobile-brand">
             <span class="brand-mark"><AppIcon name="play" :size="14" /></span>
-            <strong>光流</strong>
+            <strong>图哔哩</strong>
           </router-link>
         </div>
 
@@ -219,10 +225,10 @@ function logout() {
             </button>
           </template>
           <template v-else>
-            <router-link to="/login" class="upload-cta">
+            <a href="/login" class="upload-cta" @click.prevent="auth.openAuth('login')">
               <AppIcon name="user" :size="15" />
               <span>登录 / 注册</span>
-            </router-link>
+            </a>
           </template>
         </div>
       </header>
@@ -253,4 +259,6 @@ function logout() {
       </main>
     </div>
   </div>
+
+  <AuthDialog />
 </template>

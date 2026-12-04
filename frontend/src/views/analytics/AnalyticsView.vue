@@ -113,7 +113,7 @@ function switchPerspective(uid: number) {
 
 async function followRecommended(targetUserId: number, nickname: string) {
   if (!auth.loggedIn) {
-    ElMessage.warning('请先登录账号后再发起关注')
+    auth.openAuth('login')
     return
   }
   followingBusyId.value = targetUserId

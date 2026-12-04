@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import http, { dataOf, requestId } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
 import EmptyState from '../../components/EmptyState.vue'
+import InfiniteScrollSentinel from '../../components/InfiniteScrollSentinel.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
 import VideoCover from '../../components/VideoCover.vue'
 import { useAuthStore } from '../../stores/auth'
@@ -25,8 +26,11 @@ const relatedVideos = ref<DataRow[]>([])
 const comments = ref<DataRow[]>([])
 const commentPage = ref(1)
 const commentTotal = ref(0)
+const commentsLoading = ref(false)
+const commentsReachedEnd = ref(false)
 const commentPageSize = 20
 let commentsRequest = 0
+const hasMoreComments = computed(() => !commentsReachedEnd.value && comments.value.length < commentTotal.value)
 
 const state = ref({ liked: false, favorited: false })
 const following = ref(false)
@@ -62,7 +66,7 @@ async function load() {
   if (request !== detailRequest || id !== videoId.value) return
   video.value = detail
   await Promise.all([
-    loadComments(1),
+    loadComments(),
     loadAuthorAndRelated()
   ])
 
@@ -199,7 +203,7 @@ async function addComment() {
     if (id !== videoId.value) return
     if (content.value.trim() === submittedContent) content.value = ''
     ElMessage.success('评论发表成功')
-    await loadComments(1)
+    await loadComments()
     await loadStats(id)
   } finally {
     commentBusy.value = false
@@ -210,29 +214,56 @@ async function deleteComment(id: number) {
   deletingCommentId.value = id
   try {
     await http.delete(`/comments/${id}`)
-    await loadComments()
+    comments.value = comments.value.filter(item => item.id !== id)
+    commentTotal.value = Math.max(0, commentTotal.value - 1)
+    if (!comments.value.length && commentTotal.value > 0) {
+      await loadComments()
+    }
     await loadStats()
   } finally {
     deletingCommentId.value = null
   }
 }
 
-async function loadComments(page = commentPage.value) {
+async function loadComments() {
   const request = ++commentsRequest
-  const result = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId.value}/comments`, {
-    params: { page, size: commentPageSize }
-  }))
-  if (request !== commentsRequest) return
-
-  const lastPage = Math.max(1, Math.ceil(result.total / commentPageSize))
-  if (result.total > 0 && page > lastPage) {
-    await loadComments(lastPage)
-    return
+  commentPage.value = 1
+  commentsReachedEnd.value = false
+  commentsLoading.value = true
+  try {
+    const result = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId.value}/comments`, {
+      params: { page: 1, size: commentPageSize }
+    }))
+    if (request !== commentsRequest) return
+    comments.value = result.items
+    commentTotal.value = result.total
+    commentsReachedEnd.value = result.items.length < commentPageSize || comments.value.length >= result.total
+  } finally {
+    if (request === commentsRequest) commentsLoading.value = false
   }
+}
 
-  comments.value = result.items
-  commentTotal.value = result.total
-  commentPage.value = result.total ? result.page : 1
+async function loadMoreComments() {
+  if (commentsLoading.value || !hasMoreComments.value) return
+  const request = ++commentsRequest
+  const nextPage = commentPage.value + 1
+  commentsLoading.value = true
+  try {
+    const result = dataOf<PageResult<DataRow>>(await http.get(`/videos/${videoId.value}/comments`, {
+      params: { page: nextPage, size: commentPageSize }
+    }))
+    if (request !== commentsRequest) return
+    const seen = new Set(comments.value.map(item => item.id))
+    const fresh = result.items.filter(item => !seen.has(item.id))
+    comments.value = [...comments.value, ...fresh]
+    commentPage.value = nextPage
+    commentTotal.value = result.total
+    if (result.items.length < commentPageSize || fresh.length === 0 || comments.value.length >= result.total) {
+      commentsReachedEnd.value = true
+    }
+  } finally {
+    if (request === commentsRequest) commentsLoading.value = false
+  }
 }
 
 async function loadStats(id = videoId.value) {
@@ -244,13 +275,16 @@ async function loadStats(id = videoId.value) {
 
 function requireLogin() {
   if (!auth.loggedIn) {
-    ElMessage.warning('请先登录')
+    auth.openAuth('login')
     return false
   }
   return true
 }
 
 onMounted(load)
+watch(() => auth.user?.userId, uid => {
+  if (uid) load()
+})
 watch(videoId, () => {
   video.value = {}
   content.value = ''
@@ -354,7 +388,7 @@ watch(videoId, () => {
           </form>
           <div v-else class="login-prompt">
             <span>登录后即可参与点赞、收藏与评论互动</span>
-            <router-link :to="`/login?redirect=/videos/${videoId}`">去登录</router-link>
+            <a :href="`/login?redirect=/videos/${videoId}`" @click.prevent="auth.openAuth('login')">去登录</a>
           </div>
 
           <div v-if="comments.length" class="comment-list">
@@ -382,16 +416,14 @@ watch(videoId, () => {
               </el-button>
             </article>
           </div>
-          <EmptyState v-else icon="comment" title="还没有评论" description="成为第一个留下想法的人吧。" />
+          <EmptyState v-else-if="!commentsLoading" icon="comment" title="还没有评论" description="成为第一个留下想法的人吧。" />
 
-          <el-pagination
-            v-if="commentTotal > commentPageSize"
-            background
-            layout="total, prev, pager, next"
-            :total="commentTotal"
-            :page-size="commentPageSize"
-            :current-page="commentPage"
-            @update:current-page="loadComments" />
+          <InfiniteScrollSentinel
+            :has-more="hasMoreComments"
+            :loading="commentsLoading"
+            :count="comments.length"
+            end-text="没有更多评论了"
+            @load-more="loadMoreComments" />
         </section>
       </section>
 
@@ -857,8 +889,6 @@ video {
   align-items: center;
   gap: 3px;
 }
-
-.el-pagination { margin-top: 22px; }
 
 @media (max-width: 1040px) {
   .cinema-grid { grid-template-columns: 1fr; }

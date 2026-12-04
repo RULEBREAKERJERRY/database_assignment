@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import http, { dataOf } from '../../api/http'
 import AppIcon, { type IconName } from '../../components/AppIcon.vue'
 import EmptyState from '../../components/EmptyState.vue'
+import InfiniteScrollSentinel from '../../components/InfiniteScrollSentinel.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
 import { useAuthStore } from '../../stores/auth'
@@ -16,7 +17,10 @@ const rows = ref<DataRow[]>([])
 const total = ref(0)
 const page = ref(1)
 const size = 20
+const tabLoading = ref(false)
+const reachedEnd = ref(false)
 let tabRequest = 0
+const hasMoreRows = computed(() => !reachedEnd.value && rows.value.length < total.value)
 const stats = ref<DataRow>({})
 const profile = ref<DataRow>({})
 const historyStart = ref('')
@@ -57,9 +61,10 @@ const rowAuthor = (row: DataRow) => row.authorName || row.author_name || row.tar
 const rowTime = (row: DataRow) => row.occurredAt || row.occurred_at || row.startedAt || row.started_at || row.likedAt || row.liked_at || row.favoritedAt || row.favorited_at || row.sharedAt || row.shared_at || row.createdAt || row.created_at
 const rowDetail = (row: DataRow) => row.detail || row.content || ''
 const fmt = (time?: string) => time ? String(time).replace('T', ' ').slice(0, 16) : '—'
+const rowKey = (row: DataRow, idx?: number) =>
+  `${rowType(row)}-${row.id ?? ''}-${rowVideoId(row) ?? ''}-${rowTime(row) ?? idx ?? ''}`
 
-async function loadTab(requestedPage = 1) {
-  const request = ++tabRequest
+function buildTabQuery(requestedPage: number) {
   let url = '/me/behaviors'
   const params: DataRow = { page: requestedPage, size }
   if (active.value === 'history') {
@@ -76,23 +81,63 @@ async function loadTab(requestedPage = 1) {
   } else if (active.value === 'comments') {
     params.type = 'COMMENT'
   }
+  return { url, params }
+}
 
-  const data = dataOf<DataRow[] | PageResult<DataRow>>(await http.get(url, { params }))
-  if (request !== tabRequest) return
-  if (Array.isArray(data)) {
-    rows.value = data
-    total.value = data.length
-    page.value = 1
-  } else {
-    rows.value = data.items
+async function loadTab() {
+  const request = ++tabRequest
+  page.value = 1
+  reachedEnd.value = false
+  tabLoading.value = true
+  try {
+    const { url, params } = buildTabQuery(1)
+    const data = dataOf<DataRow[] | PageResult<DataRow>>(await http.get(url, { params }))
+    if (request !== tabRequest) return
+    if (Array.isArray(data)) {
+      rows.value = data
+      total.value = data.length
+      reachedEnd.value = true
+    } else {
+      rows.value = data.items
+      total.value = data.total
+      reachedEnd.value = data.items.length < size || rows.value.length >= data.total
+    }
+  } finally {
+    if (request === tabRequest) tabLoading.value = false
+  }
+}
+
+async function loadMoreRows() {
+  if (tabLoading.value || !hasMoreRows.value) return
+  const request = ++tabRequest
+  const nextPage = page.value + 1
+  tabLoading.value = true
+  try {
+    const { url, params } = buildTabQuery(nextPage)
+    const data = dataOf<DataRow[] | PageResult<DataRow>>(await http.get(url, { params }))
+    if (request !== tabRequest) return
+    if (Array.isArray(data)) {
+      rows.value = data
+      total.value = data.length
+      reachedEnd.value = true
+      return
+    }
+    const seen = new Set(rows.value.map(item => rowKey(item)))
+    const fresh = data.items.filter(item => !seen.has(rowKey(item)))
+    rows.value = [...rows.value, ...fresh]
+    page.value = nextPage
     total.value = data.total
-    page.value = data.page
+    if (data.items.length < size || fresh.length === 0 || rows.value.length >= data.total) {
+      reachedEnd.value = true
+    }
+  } finally {
+    if (request === tabRequest) tabLoading.value = false
   }
 }
 
 function switchMetricTab(tab: string) {
   active.value = tab
-  loadTab(1)
+  loadTab()
 }
 
 async function saveProfile() {
@@ -175,11 +220,11 @@ onMounted(async () => {
           <div v-if="active === 'history'" class="history-filters">
             <el-date-picker v-model="historyStart" value-format="YYYY-MM-DDTHH:mm:ss" type="datetime" placeholder="开始时间" />
             <el-date-picker v-model="historyEnd" value-format="YYYY-MM-DDTHH:mm:ss" type="datetime" placeholder="结束时间" />
-            <el-button type="primary" plain @click="loadTab(1)">筛选</el-button>
+            <el-button type="primary" plain @click="loadTab()">筛选</el-button>
           </div>
         </div>
 
-        <el-tabs v-model="active" @tab-change="loadTab(1)">
+        <el-tabs v-model="active" @tab-change="loadTab()">
           <el-tab-pane label="观看历史" name="history" />
           <el-tab-pane label="当前点赞" name="likes" />
           <el-tab-pane label="当前收藏" name="favorites" />
@@ -189,7 +234,7 @@ onMounted(async () => {
         </el-tabs>
 
         <div v-if="rows.length && !isBehaviorTab" class="activity-list">
-          <article v-for="(row, index) in rows" :key="row.id || index" class="activity-row">
+          <article v-for="(row, index) in rows" :key="rowKey(row, index)" class="activity-row">
             <span class="type-pill" :class="rowTone(row)">{{ labels[rowType(row)] || rowType(row) }}</span>
             <div class="activity-main">
               <router-link v-if="rowVideoId(row)" :to="rowVideoLink(row)">{{ rowTitle(row) }}</router-link>
@@ -227,19 +272,17 @@ onMounted(async () => {
         </el-table>
 
         <EmptyState
-          v-else
+          v-else-if="!tabLoading"
           icon="activity"
           title="暂无记录"
           description="当前筛选条件下还没有可展示的行为记录。" />
 
-        <el-pagination
-          v-if="active !== 'likes' && active !== 'favorites' && total > size"
-          background
-          layout="total, prev, pager, next"
-          :total="total"
-          :page-size="size"
-          :current-page="page"
-          @update:current-page="loadTab" />
+        <InfiniteScrollSentinel
+          :has-more="hasMoreRows"
+          :loading="tabLoading"
+          :count="rows.length"
+          end-text="没有更多记录了"
+          @load-more="loadMoreRows" />
       </section>
     </div>
   </div>
@@ -379,7 +422,6 @@ onMounted(async () => {
 }
 .activity-main small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
 time { color: var(--muted-light); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.el-pagination { margin-top: 22px; }
 
 @media (max-width: 1060px) {
   .summary-strip { grid-template-columns: repeat(3, 1fr); }

@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 
 export type IconName =
-  | 'activity' | 'arrow-right' | 'chart' | 'check' | 'clock' | 'comment' | 'compass'
-  | 'edit' | 'eye' | 'filter' | 'flame' | 'grid' | 'heart' | 'heart-filled'
-  | 'list' | 'logout' | 'network' | 'play' | 'plus' | 'refresh' | 'search' | 'share'
+  | 'activity' | 'arrow-right' | 'chart' | 'check' | 'clock' | 'close' | 'comment' | 'compass'
+  | 'edit' | 'eye' | 'eye-off' | 'filter' | 'flame' | 'grid' | 'heart' | 'heart-filled'
+  | 'list' | 'lock' | 'logout' | 'network' | 'play' | 'plus' | 'refresh' | 'search' | 'share'
   | 'shield' | 'sidebar' | 'sparkles' | 'star' | 'star-filled' | 'trash'
   | 'upload' | 'user' | 'users' | 'video'
   | 'moon' | 'shirt' | 'sun'
@@ -20,16 +20,19 @@ const icons: Record<IconName, { paths: string[]; filled?: boolean }> = {
   chart: { paths: ['M4 19h16', 'M7 15V9', 'M12 15V5', 'M17 15v-3'] },
   check: { paths: ['m5 12 5 5L20 7'] },
   clock: { paths: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 7v5l3 3'] },
+  close: { paths: ['M18 6 6 18', 'm6 6 12 12'] },
   comment: { paths: ['M20 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 14-5Z'] },
   compass: { paths: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'm15.5 8.5-2 5-5 2 2-5 5-2Z'] },
   edit: { paths: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z'] },
   eye: { paths: ['M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'] },
+  'eye-off': { paths: ['M4 10c2.2 3.2 5 4.8 8 4.8s5.8-1.6 8-4.8', 'm6.5 12.8-1.5 2.4', 'M12 14.8v2.7', 'm17.5 12.8 1.5 2.4'] },
   filter: { paths: ['M4 5h16l-6.2 7.3v5.2l-3.6 1.8v-7L4 5Z'] },
   flame: { paths: ['M12 3c1.5 3.2 5 5.2 5 9.5a5 5 0 0 1-10 0c0-2 1-3.8 2.4-5.2-.2 1.6.8 2.6 2 2.7-.4-2.3.1-4.8.6-7Z'] },
   grid: { paths: ['M4 4h7v7H4V4Z', 'M13 4h7v7h-7V4Z', 'M4 13h7v7H4v-7Z', 'M13 13h7v7h-7v-7Z'] },
   heart: { paths: ['M12 20.5C7 16.5 3 13.3 3 9.2 3 6.4 5.1 4.5 7.7 4.5c1.7 0 3.3.9 4.3 2.3a5.3 5.3 0 0 1 4.3-2.3c2.6 0 4.7 1.9 4.7 4.7 0 4.1-4 7.3-9 11.3Z'] },
   'heart-filled': { paths: ['M12 20.5C7 16.5 3 13.3 3 9.2 3 6.4 5.1 4.5 7.7 4.5c1.7 0 3.3.9 4.3 2.3a5.3 5.3 0 0 1 4.3-2.3c2.6 0 4.7 1.9 4.7 4.7 0 4.1-4 7.3-9 11.3Z'], filled: true },
   list: { paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3.5 6h.5', 'M3.5 12h.5', 'M3.5 18h.5'] },
+  lock: { paths: ['M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z', 'M8 11V7a4 4 0 0 1 8 0v4'] },
   logout: { paths: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'] },
   network: { paths: ['M6 6a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', 'M18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', 'M12 22a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z', 'm8 5 7.5 1.5', 'm7 6 4 11', 'm17 8-4 9'] },
   play: { paths: ['M8 5.8v12.4c0 .8.9 1.3 1.6.9l9.6-6.2c.7-.4.7-1.4 0-1.8L9.6 4.9C8.9 4.5 8 5 8 5.8Z'], filled: true },

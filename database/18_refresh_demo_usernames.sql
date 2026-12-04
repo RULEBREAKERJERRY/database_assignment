@@ -5,7 +5,8 @@ USE short_video;
 
 UPDATE users u
 JOIN (
-    SELECT 'admin' AS old_username, '光流值班员' AS new_username, 'ADMIN' AS role
+    SELECT 'admin' AS old_username, '图哔哩值班员' AS new_username, 'ADMIN' AS role
+    UNION ALL SELECT '光流值班员', '图哔哩值班员', 'ADMIN'
     UNION ALL SELECT 'Tom', '今天也在拍', 'USER'
     UNION ALL SELECT 'Jerry', '像素罐头', 'USER'
     UNION ALL SELECT 'preview_lin', '林岚', 'USER'

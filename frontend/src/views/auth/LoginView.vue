@@ -1,131 +1,90 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import http, { dataOf } from '../../api/http'
 import AppIcon from '../../components/AppIcon.vue'
+import AuthCard from '../../components/AuthCard.vue'
 import ThemeSelect from '../../components/ThemeSelect.vue'
-import { useAuthStore } from '../../stores/auth'
-import samplePoster from '../../assets/sample-video-poster.webp'
+import { useAuthStore, type AuthMode } from '../../stores/auth'
 
-const mode = ref<'login' | 'register'>('login')
-const busy = ref(false)
-const form = reactive({ username: '', password: '', bio: '' })
-const auth = useAuthStore()
-const router = useRouter()
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 
-async function submit() {
-  busy.value = true
-  try {
-    const response = mode.value === 'login'
-      ? await http.post('/auth/login', { username: form.username, password: form.password })
-      : await http.post('/auth/register', form)
-    const result = dataOf<any>(response)
-    auth.save(result.token, result)
-    ElMessage.success(mode.value === 'login' ? '登录成功' : '注册成功')
-    router.push(String(route.query.redirect || '/'))
-  } finally {
-    busy.value = false
-  }
+const initialMode = computed<AuthMode>(() =>
+  route.query.mode === 'register' ? 'register' : 'login'
+)
+
+onMounted(() => {
+  if (auth.dialogVisible) auth.closeAuth()
+})
+
+function onSuccess() {
+  router.push(String(route.query.redirect || '/'))
+}
+
+function onClose() {
+  router.push('/')
 }
 </script>
 
 <template>
-  <div class="auth-page">
-    <header class="auth-topbar">
-      <router-link to="/" class="brand">
+  <div class="login-route-page">
+    <header class="login-route-topbar">
+      <router-link to="/" class="brand" aria-label="图哔哩 Tubili">
         <span class="brand-mark"><AppIcon name="play" :size="15" /></span>
-        <strong>光流 LightStream</strong>
+        <div class="brand-copy">
+          <strong>图哔哩</strong>
+          <span>Tubili</span>
+        </div>
       </router-link>
-      <div class="auth-topbar-actions">
+
+      <div class="login-route-actions">
         <ThemeSelect />
-        <router-link to="/" class="guest-link">
-          先逛逛发现广场 <AppIcon name="arrow-right" :size="15" />
+        <router-link to="/" class="guest-pill">
+          <span>返回发现广场</span>
+          <AppIcon name="arrow-right" :size="15" />
         </router-link>
       </div>
     </header>
 
-    <div class="auth-shell">
-      <section class="auth-visual">
-        <img :src="samplePoster" alt="" />
-        <div class="visual-overlay">
-          <span class="visual-brand">
-            <AppIcon name="sparkles" :size="15" />
-            短视频创作与分享平台
-          </span>
-
-          <div class="visual-copy">
-            <h1>让每一次播放与互动，都有迹可循</h1>
-            <p>发现感兴趣的视频，关注喜欢的创作者，也可以发布自己的作品。</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="auth-form-panel">
-        <h2>{{ mode === 'login' ? '欢迎登录光流' : '欢迎注册光流' }}</h2>
-
-        <el-segmented
-          v-model="mode"
-          :options="[{ label: '账号登录', value: 'login' }, { label: '新用户注册', value: 'register' }]" />
-
-        <el-form label-position="top" @submit.prevent="submit">
-          <el-form-item :label="mode === 'login' ? '登录账号' : '注册账号'">
-            <el-input v-model="form.username" maxlength="50" placeholder="请输入用户名" autocomplete="username" />
-          </el-form-item>
-          <el-form-item label="登录密码">
-            <el-input v-model="form.password" type="password" show-password placeholder="请输入密码" />
-          </el-form-item>
-          <el-form-item v-if="mode === 'register'" label="个人简介">
-            <el-input v-model="form.bio" type="textarea" :rows="3" maxlength="255" placeholder="一句话介绍你的创作方向（选填）" />
-          </el-form-item>
-          <el-button type="primary" native-type="submit" :loading="busy" class="submit-button">
-            {{ mode === 'login' ? '立即登录' : '注册并自动登录' }}
-          </el-button>
-        </el-form>
-      </section>
-    </div>
+    <AuthCard
+      :initial-mode="initialMode"
+      @success="onSuccess"
+      @close="onClose" />
   </div>
 </template>
 
 <style scoped>
-.auth-page {
+.login-route-page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 24px var(--page-gutter) 40px;
-  background:
-    radial-gradient(circle at 12% 18%, rgb(251 86 120 / 9%), transparent 34%),
-    radial-gradient(circle at 88% 82%, rgb(0 174 236 / 9%), transparent 34%),
-    var(--app-bg);
+  background: var(--app-bg);
 }
 
-.auth-topbar {
+.login-route-topbar {
   display: flex;
-  width: min(1000px, 100%);
+  width: min(820px, 100%);
   align-items: center;
   justify-content: space-between;
   margin-bottom: 18px;
 }
-.auth-topbar-actions {
+
+.login-route-actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
 }
 
-.auth-topbar .brand strong {
-  font-size: 16px;
-  font-weight: 750;
-}
-.guest-link {
+.guest-pill {
   display: inline-flex;
+  height: 36px;
   align-items: center;
   gap: 5px;
-  padding: 7px 14px;
+  padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
@@ -134,105 +93,14 @@ async function submit() {
   font-weight: 600;
   transition: border-color 0.16s ease, color 0.16s ease;
 }
-.guest-link:hover {
+.guest-pill:hover {
   border-color: var(--brand);
   color: var(--brand-deep);
 }
 
-.auth-shell {
-  display: grid;
-  width: min(1000px, 100%);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
-  grid-template-columns: minmax(0, 1.08fr) 440px;
-  box-shadow: 0 24px 64px -12px rgb(15 23 42 / 12%);
-}
-
-.auth-visual {
-  position: relative;
-  min-height: 580px;
-  overflow: hidden;
-  background: #0b0e14;
-}
-.auth-visual img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.58;
-}
-.visual-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 36px;
-  background:
-    linear-gradient(155deg, rgb(15 23 42 / 40%) 0%, rgb(15 23 42 / 86%) 100%);
-  color: #fff;
-}
-.visual-brand {
-  display: inline-flex;
-  width: max-content;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 12%);
-  backdrop-filter: blur(8px);
-  font-size: 12.5px;
-  font-weight: 650;
-}
-.visual-copy h1 {
-  max-width: 430px;
-  margin: 0;
-  font-size: clamp(28px, 3.4vw, 40px);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-.visual-copy p {
-  max-width: 410px;
-  margin: 14px 0 0;
-  color: rgb(255 255 255 / 80%);
-  font-size: 14px;
-  line-height: 1.75;
-}
-.auth-form-panel {
-  align-self: center;
-  padding: 38px 38px 32px;
-}
-.auth-form-panel h2 {
-  margin: 0 0 22px;
-  color: var(--text);
-  font-size: 26px;
-  font-weight: 750;
-  letter-spacing: -0.025em;
-}
-.el-segmented {
-  width: 100%;
-  margin-bottom: 22px;
-  --el-segmented-bg-color: var(--surface-subtle);
-  --el-segmented-item-selected-bg-color: var(--surface);
-  --el-segmented-item-selected-color: var(--brand-deep);
-}
-.submit-button {
-  width: 100%;
-  height: 40px;
-  margin-top: 6px;
-}
-
-@media (max-width: 880px) {
-  .auth-shell { grid-template-columns: 1fr; }
-  .auth-visual { display: none; }
-}
-@media (max-width: 520px) {
-  .auth-page { padding: 18px 14px; }
-  .auth-form-panel { padding: 28px 22px; }
+@media (max-width: 780px) {
+  .login-route-topbar {
+    width: min(440px, 100%);
+  }
 }
 </style>

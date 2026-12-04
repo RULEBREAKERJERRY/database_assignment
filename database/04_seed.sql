@@ -9,7 +9,7 @@ ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order);
 
 -- 2. 测试账号与演示创作者（密码均为 password，仅供本地课程演示）
 INSERT INTO users(username, password_hash, nickname, bio, role) VALUES
-('光流值班员', '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '光流值班员', '课程设计管理员账号',                 'ADMIN'),
+('图哔哩值班员', '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '图哔哩值班员', '课程设计管理员账号',                 'ADMIN'),
 ('今天也在拍', '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '今天也在拍', '喜欢旅行和摄影',                     'USER'),
 ('像素罐头',   '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '像素罐头',   '科技区创作者',                       'USER'),
 ('林岚',       '$2a$10$Fl.ir1bX0.4hVtSFwXSkhuwzrK0EZQdI5dud1MpEwpDz6SFpmHRCi', '林岚',       '演示作者 · 记录花园里的光线与颜色', 'USER'),

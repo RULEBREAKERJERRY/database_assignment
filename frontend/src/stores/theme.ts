@@ -6,12 +6,13 @@ export const themes = [
   { id: 'dark', label: '深色', colorScheme: 'dark', icon: 'moon' }
 ] as const
 
-const storageKey = 'lightstream.theme'
+const storageKey = 'tubili.theme'
+const legacyStorageKey = 'lightstream.theme'
 type Theme = (typeof themes)[number]
 
 function readTheme(): Theme {
   try {
-    const saved = localStorage.getItem(storageKey)
+    const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
     return themes.find(theme => theme.id === saved) ?? themes[0]
   } catch {
     return themes[0]
