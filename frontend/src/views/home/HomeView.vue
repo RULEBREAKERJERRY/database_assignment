@@ -243,7 +243,7 @@ onMounted(async () => {
         <VideoCover :file-path="featuredVideo.filePath ?? featuredVideo.file_path" :cover-path="featuredVideo.coverPath ?? featuredVideo.cover_path" priority />
         <div class="featured-scrim">
           <div class="featured-badges">
-            <span class="spotlight-tag"><AppIcon name="sparkles" :size="13" />编辑精选</span>
+            <span class="spotlight-tag"><AppIcon name="sparkles" :size="13" />精选</span>
             <span class="cat-tag">{{ get(featuredVideo, 'categoryName', 'category_name') }}</span>
           </div>
 

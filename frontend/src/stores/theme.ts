@@ -140,12 +140,13 @@ function hslToHex({ h, s, l }: HSL): string {
   return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255)
 }
 
-function contrastOnColor(hex: string): string {
+function contrastOnColor(hex: string, scheme: ResolvedScheme): string {
   const [r, g, b] = hexToRgb(hex).map(v => {
     const c = v / 255
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
   })
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  if (scheme === 'dark') return luminance >= 0.179 ? '#000000' : '#ffffff'
   return luminance > 0.46 ? '#0f172a' : '#ffffff'
 }
 
@@ -188,7 +189,7 @@ export function buildDerivedPalette(seedHex: string, scheme: ResolvedScheme): De
 
   const brand = scheme === 'light'
     ? hslToHex({ h: hsl.h, s: hsl.s, l: clamp(hsl.l, 36, 66) })
-    : hslToHex({ h: hsl.h, s: clamp(hsl.s, 45, 88), l: clamp(hsl.l, 56, 68) })
+    : hslToHex({ h: hsl.h, s: Math.min(hsl.s, 52), l: clamp(hsl.l, 60, 68) })
 
   const brandHsl = hexToHsl(brand)
 
@@ -203,17 +204,17 @@ export function buildDerivedPalette(seedHex: string, scheme: ResolvedScheme): De
   // 用于浅底胶囊/激活菜单上的高对比度品牌文字色
   const brandText = scheme === 'light'
     ? hslToHex({ h: brandHsl.h, s: clamp(brandHsl.s + 4, 0, 100), l: clamp(brandHsl.l - 10, 26, 46) })
-    : hslToHex({ h: brandHsl.h, s: clamp(brandHsl.s, 45, 92), l: clamp(brandHsl.l + 12, 68, 82) })
+    : hslToHex({ h: brandHsl.h, s: brandHsl.s, l: clamp(brandHsl.l + 12, 72, 80) })
 
   // 邻近偏移色（+16°），合成富有层次的品牌渐变
   const brandAccent = hslToHex({
     h: wrapHue(brandHsl.h + 16),
-    s: clamp(brandHsl.s + 4, 45, 96),
+    s: scheme === 'dark' ? brandHsl.s : clamp(brandHsl.s + 4, 45, 96),
     l: clamp(brandHsl.l + 7, 44, 74)
   })
 
   const complement = deriveComplement(hsl, scheme)
-  const onBrand = contrastOnColor(brand)
+  const onBrand = contrastOnColor(brand, scheme)
 
   // 8 分区环形图谐振色盘：首色跟随主题色，次色跟随谐振副色，其余均匀色相衍生
   const chartL = scheme === 'dark' ? 63 : 54

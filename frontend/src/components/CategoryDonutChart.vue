@@ -73,7 +73,7 @@ const activeItem = computed(() =>
       <div class="donut-center">
         <template v-if="activeItem">
           <b>{{ activeItem.pct }}%</b>
-          <span>{{ activeItem.name }} · {{ activeItem.plays }}播</span>
+          <span>{{ activeItem.name }} · {{ activeItem.plays }}</span>
         </template>
         <template v-else>
           <b>{{ grandTotal }}</b>

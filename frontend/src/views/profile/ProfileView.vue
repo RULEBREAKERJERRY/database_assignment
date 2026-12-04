@@ -31,11 +31,11 @@ const profileBio = computed(() => profile.value.bio || '这位创作者还没有
 
 const statCards = computed<{ key: string; label: string; count: number; icon: IconName; tone: string; tab?: 'followers' | 'following' }[]>(() => [
   { key: 'followers', label: '粉丝数', count: Number(value(stats.value, 'followerCount', 'follower_count')), icon: 'users', tone: 'coral', tab: 'followers' },
-  { key: 'following', label: '关注中', count: Number(value(stats.value, 'followingCount', 'following_count')), icon: 'user', tone: 'blue', tab: 'following' },
+  { key: 'following', label: '关注数', count: Number(value(stats.value, 'followingCount', 'following_count')), icon: 'user', tone: 'blue', tab: 'following' },
   { key: 'likes', label: '作品获赞', count: Number(value(stats.value, 'receivedLikeCount', 'received_like_count')), icon: 'heart', tone: 'rose' },
-  { key: 'plays', label: '作品总播放', count: Number(value(stats.value, 'receivedPlayCount', 'received_play_count')), icon: 'eye', tone: 'emerald' },
-  { key: 'favorites', label: '作品被藏', count: Number(value(stats.value, 'receivedFavoriteCount', 'received_favorite_count')), icon: 'star', tone: 'amber' },
-  { key: 'shares', label: '作品被转', count: Number(value(stats.value, 'receivedShareCount', 'received_share_count')), icon: 'share', tone: 'violet' },
+  { key: 'plays', label: '作品播放量', count: Number(value(stats.value, 'receivedPlayCount', 'received_play_count')), icon: 'eye', tone: 'emerald' },
+  { key: 'favorites', label: '作品被收藏', count: Number(value(stats.value, 'receivedFavoriteCount', 'received_favorite_count')), icon: 'star', tone: 'amber' },
+  { key: 'shares', label: '作品被转发', count: Number(value(stats.value, 'receivedShareCount', 'received_share_count')), icon: 'share', tone: 'violet' },
   { key: 'comments', label: '收到评论', count: Number(value(stats.value, 'receivedCommentCount', 'received_comment_count')), icon: 'comment', tone: 'cyan' }
 ])
 
@@ -156,7 +156,7 @@ watch(() => auth.user?.userId, uid => {
         class="kpi-card"
         :class="[item.tone, { clickable: Boolean(item.tab) }]"
         @click="jumpTab(item.tab)">
-        <span class="kpi-badge"><AppIcon :name="item.icon" :size="16" /></span>
+        <span class="kpi-badge"><AppIcon :name="item.icon" :size="24" /></span>
         <div class="kpi-text">
           <b>{{ item.count }}</b>
           <span>{{ item.label }}</span>

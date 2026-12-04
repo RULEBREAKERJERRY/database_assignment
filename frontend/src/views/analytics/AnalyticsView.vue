@@ -262,7 +262,7 @@ onMounted(() => {
         <!-- Common Follows -->
         <div class="graph-col">
           <div class="sub-head">
-            <h3><AppIcon name="users" :size="16" />品味相似的同好（共同关注交集）</h3>
+            <h3><AppIcon name="users" :size="16" />品味相似的同好</h3>
             <span>与当前账号有共同关注的用户。</span>
           </div>
 

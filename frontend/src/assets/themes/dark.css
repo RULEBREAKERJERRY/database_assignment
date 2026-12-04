@@ -1,12 +1,12 @@
 html[data-theme='dark'] {
   /* Neutral base palette (Dark) */
-  --base-bg: #0f131c;
-  --base-surface: #181d28;
-  --base-subtle: #202635;
-  --base-hover: #272f40;
-  --base-raised: #222938;
-  --base-line: #313b4e;
-  --base-line-strong: #47556e;
+  --base-bg: #14171b;
+  --base-surface: #1c2025;
+  --base-subtle: #23282e;
+  --base-hover: #2b3139;
+  --base-raised: #252b32;
+  --base-line: #373f49;
+  --base-line-strong: #505b68;
 
   /* Theme-tinted dark surfaces (auto-follow --brand) */
   --app-bg: color-mix(in srgb, var(--brand) 4.2%, var(--base-bg));
@@ -17,10 +17,10 @@ html[data-theme='dark'] {
   --line: color-mix(in srgb, var(--brand) 10%, var(--base-line));
   --line-strong: color-mix(in srgb, var(--brand) 14%, var(--base-line-strong));
 
-  --text: #e2e8f0;
-  --text-secondary: #bcc6d6;
-  --muted: #9eadc2;
-  --muted-light: #7f90a8;
+  --text: #dfe4e9;
+  --text-secondary: #bdc6cf;
+  --muted: #a4afba;
+  --muted-light: #9aa6b2;
   --topbar-bg: color-mix(in srgb, var(--surface) 86%, transparent);
   --topbar-border: var(--line);
   --placeholder-bg: color-mix(in srgb, var(--brand) 8%, #2a3446);
@@ -39,16 +39,16 @@ html[data-theme='dark'] {
   --accent-blue-text: #7dd3fc;
   --accent-violet-soft: #302646;
   --accent-violet-text: #c4b5fd;
-  --success: #34d399;
+  --success: #79bd9e;
   --success-soft: #16362d;
-  --success-text: #6ee7b7;
+  --success-text: #9bd0b8;
   --success-border: #2c594a;
-  --warning: #fbbf24;
+  --warning: #d6b477;
   --warning-soft: #3b2e1a;
-  --warning-text: #fcd34d;
-  --danger: #fb7185;
+  --warning-text: #e2c18b;
+  --danger: #d88c9a;
   --danger-soft: #3d222e;
-  --danger-text: #fda4af;
+  --danger-text: #e6a8b3;
 
   --rank-gold-bg: color-mix(in srgb, var(--brand) 22%, var(--surface));
   --rank-silver-bg: #3e2b23;
