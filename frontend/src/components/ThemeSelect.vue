@@ -47,7 +47,6 @@ function onCustomColorInput(event: Event) {
       :aria-expanded="open"
       @click="open = !open">
       <AppIcon name="shirt" :size="18" />
-      <span class="trigger-color-dot" aria-hidden="true" />
     </button>
 
     <Transition name="theme-pop">
@@ -169,23 +168,10 @@ function onCustomColorInput(event: Event) {
 </template>
 
 <style scoped>
-.theme-trigger {
-  position: relative;
-}
 .theme-trigger.is-open {
   border-color: var(--brand);
   background: var(--brand-soft);
   color: var(--brand-deep);
-}
-.trigger-color-dot {
-  position: absolute;
-  right: 5px;
-  bottom: 5px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 1.5px var(--surface);
 }
 
 .theme-popover {
