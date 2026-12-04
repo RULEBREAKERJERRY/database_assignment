@@ -123,7 +123,7 @@ onBeforeUnmount(() => clearTimeout(hoverTimer))
 }
 .video-card:hover {
   transform: translateY(-4px);
-  border-color: rgb(251 86 120 / 38%);
+  border-color: var(--brand-border);
   box-shadow: var(--shadow-card);
 }
 

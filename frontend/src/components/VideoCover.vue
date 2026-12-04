@@ -113,7 +113,7 @@ function paintFrame(event: Event) {
   width: 180px;
   height: 180px;
   border-radius: 50%;
-  background: rgb(242 85 95 / 13%);
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
   content: "";
 }
 .video-cover::before { top: -90px; right: -50px; }

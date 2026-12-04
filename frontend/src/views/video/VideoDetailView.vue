@@ -626,8 +626,8 @@ video {
 .action-pill.active {
   border-color: var(--brand);
   background: var(--brand);
-  color: #fff;
-  box-shadow: 0 6px 14px rgb(251 86 120 / 26%);
+  color: var(--on-brand);
+  box-shadow: 0 6px 14px var(--brand-glow);
 }
 .action-pill.fav.active {
   border-color: #f59e0b;

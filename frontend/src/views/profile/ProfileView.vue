@@ -225,7 +225,8 @@ watch(() => auth.user?.userId, uid => {
   position: relative;
   height: 132px;
   overflow: hidden;
-  background: linear-gradient(125deg, #0f172a 0%, #1e293b 48%, #3b1932 100%);
+  background:
+    linear-gradient(125deg, #0f172a 0%, #1e293b 48%, color-mix(in srgb, var(--brand) 36%, #131826) 100%);
 }
 .banner-glow {
   position: absolute;
@@ -237,14 +238,14 @@ watch(() => auth.user?.userId, uid => {
   right: 12%;
   width: 240px;
   height: 180px;
-  background: rgb(251 86 120 / 42%);
+  background: color-mix(in srgb, var(--brand) 44%, transparent);
 }
 .banner-glow.two {
   bottom: -60px;
   left: 16%;
   width: 220px;
   height: 160px;
-  background: rgb(0 174 236 / 32%);
+  background: color-mix(in srgb, var(--brand-complement) 34%, transparent);
 }
 
 .space-body {

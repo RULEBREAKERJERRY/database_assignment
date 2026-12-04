@@ -487,10 +487,10 @@ onMounted(async () => {
   padding: 4px 11px;
   border-radius: 999px;
   background: var(--cta-bg);
-  color: #fff;
+  color: var(--on-brand);
   font-size: 12px;
   font-weight: 650;
-  box-shadow: 0 4px 12px rgb(244 63 94 / 35%);
+  box-shadow: 0 4px 12px var(--brand-glow);
 }
 .cat-tag {
   padding: 4px 10px;
@@ -818,8 +818,8 @@ onMounted(async () => {
 }
 .category-strip button.active {
   background: var(--brand);
-  color: #fff;
-  box-shadow: 0 4px 10px rgb(251 86 120 / 24%);
+  color: var(--on-brand);
+  box-shadow: 0 4px 10px var(--brand-glow);
 }
 
 .filter-controls {

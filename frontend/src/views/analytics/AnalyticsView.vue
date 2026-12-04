@@ -427,8 +427,8 @@ onMounted(() => {
 }
 .range-pills button.active {
   background: var(--brand);
-  color: #fff;
-  box-shadow: 0 4px 10px rgb(251 86 120 / 24%);
+  color: var(--on-brand);
+  box-shadow: 0 4px 10px var(--brand-glow);
 }
 
 /* KPI Row */
@@ -546,7 +546,7 @@ onMounted(() => {
 .perspective-bar button.active {
   border-color: var(--brand);
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .graph-columns {
@@ -584,7 +584,7 @@ onMounted(() => {
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .rec-card:hover {
-  border-color: rgb(251 86 120 / 40%);
+  border-color: var(--brand-border);
   background: var(--surface);
 }
 .rec-body { min-width: 0; }
@@ -661,7 +661,7 @@ onMounted(() => {
 }
 .cat-filter-strip button.active {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .top3-grid {
@@ -696,9 +696,15 @@ onMounted(() => {
   font-size: 11px;
   font-weight: 700;
 }
-.medal.m-1 { background: linear-gradient(135deg, #fb5678, #e11d48); }
+.medal.m-1 { background: var(--cta-bg); color: var(--on-brand); }
 .medal.m-2 { background: linear-gradient(135deg, #f59e0b, #d97706); }
-.medal.m-3 { background: linear-gradient(135deg, #00aeec, #0284c7); }
+.medal.m-3 {
+  background: linear-gradient(
+    135deg,
+    var(--brand-complement),
+    color-mix(in srgb, var(--brand-complement) 76%, #000)
+  );
+}
 
 .top3-info { padding: 10px 12px; }
 .top3-info h4 {

@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useThemeStore } from '../stores/theme'
 import type { DataRow } from '../types'
 
 const props = defineProps<{ items: DataRow[] }>()
 const emit = defineEmits<{ (e: 'select', categoryId: number): void }>()
 
-const colors = [
-  '#fb5678', '#00aeec', '#10b981', '#8b5cf6',
-  '#f59e0b', '#06b6d4', '#ec4899', '#64748b'
-]
+const theme = useThemeStore()
+const colors = computed(() => theme.palette.chartSeries)
 
 const hoveredIdx = ref<number | null>(null)
 
@@ -33,7 +32,7 @@ const normalized = computed(() => {
       plays,
       videos,
       pct: Number(r.sharePct ?? r.share_pct ?? pct.toFixed(1)),
-      color: colors[idx % colors.length],
+      color: colors.value[idx % colors.value.length],
       dashArray: `${Math.max(0, len - (plays > 0 ? 2 : 0))} ${C}`,
       dashOffset: offset
     }

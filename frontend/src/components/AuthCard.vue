@@ -435,13 +435,13 @@ async function submit() {
 .bili-btn.primary {
   border: 0;
   background: color-mix(in srgb, var(--brand) 52%, var(--surface));
-  color: #fff;
+  color: var(--on-brand);
 }
 .bili-btn.primary.is-ready {
   background: var(--brand);
 }
 .bili-btn.primary.is-ready:hover:not(:disabled) {
-  background: var(--brand-deep);
+  background: var(--brand-hover);
 }
 .bili-btn:disabled {
   opacity: 0.65;
