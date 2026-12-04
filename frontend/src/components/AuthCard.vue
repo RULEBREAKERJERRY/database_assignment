@@ -2,6 +2,10 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { dataOf } from '../api/http'
+import mascotLeftClosed from '../assets/mascots/mascot-left-closed.png'
+import mascotLeftOpen from '../assets/mascots/mascot-left-open.png'
+import mascotRightClosed from '../assets/mascots/mascot-right-closed.png'
+import mascotRightOpen from '../assets/mascots/mascot-right-open.png'
 import { useAuthStore, type AuthMode } from '../stores/auth'
 import AppIcon from './AppIcon.vue'
 
@@ -25,7 +29,15 @@ const auth = useAuthStore()
 const mode = ref<AuthMode>(props.initialMode)
 const busy = ref(false)
 const showPassword = ref(false)
+const passwordFocused = ref(false)
 const form = reactive({ username: '', password: '', bio: '' })
+
+function onPasswordFocusOut(event: FocusEvent) {
+  const row = event.currentTarget as HTMLElement | null
+  const next = event.relatedTarget as Node | null
+  if (row && next && row.contains(next)) return
+  passwordFocused.value = false
+}
 
 watch(
   () => props.initialMode,
@@ -151,12 +163,16 @@ async function submit() {
                 class="row-icon-btn clear-btn"
                 tabindex="-1"
                 aria-label="清空账号"
+                @mousedown.prevent
                 @click="form.username = ''">
                 <AppIcon name="close" :size="14" />
               </button>
             </label>
 
-            <label class="bili-input-row">
+            <label
+              class="bili-input-row"
+              @focusin="passwordFocused = true"
+              @focusout="onPasswordFocusOut">
               <span class="row-label">密码</span>
               <input
                 v-model="form.password"
@@ -168,6 +184,7 @@ async function submit() {
                 type="button"
                 class="row-icon-btn eye-btn"
                 :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                @mousedown.prevent
                 @click="showPassword = !showPassword">
                 <AppIcon :name="showPassword ? 'eye' : 'eye-off'" :size="18" />
               </button>
@@ -227,6 +244,16 @@ async function submit() {
       和
       <button type="button" class="agreement-link" @click="showAgreement('privacy')">隐私政策</button>
     </div>
+
+    <!-- 左下角与右下角互动吉祥物（光标聚焦密码行时同步闭眼） -->
+    <div class="mascot-corner mascot-left" aria-hidden="true">
+      <img :src="mascotLeftOpen" alt="" :class="{ visible: !passwordFocused }" draggable="false" />
+      <img :src="mascotLeftClosed" alt="" :class="{ visible: passwordFocused }" draggable="false" />
+    </div>
+    <div class="mascot-corner mascot-right" aria-hidden="true">
+      <img :src="mascotRightOpen" alt="" :class="{ visible: !passwordFocused }" draggable="false" />
+      <img :src="mascotRightClosed" alt="" :class="{ visible: passwordFocused }" draggable="false" />
+    </div>
   </div>
 </template>
 
@@ -239,11 +266,13 @@ async function submit() {
   flex-direction: column;
   justify-content: space-between;
   padding: 52px 62px 28px 52px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 16px 48px rgb(0 0 0 / 16%);
+  isolation: isolate;
 }
 
 .card-close-btn {
@@ -450,7 +479,10 @@ async function submit() {
 
 /* 整卡底部居中协议文案 */
 .bili-card-footer {
+  position: relative;
+  z-index: 2;
   margin-top: 28px;
+  padding: 0 96px;
   color: var(--muted-light);
   font-size: 13px;
   line-height: 1.6;
@@ -469,6 +501,34 @@ async function submit() {
   color: var(--brand-deep);
 }
 
+/* 左下/右下角睁闭眼人物挂件 */
+.mascot-corner {
+  position: absolute;
+  bottom: 0;
+  z-index: 1;
+  width: 136px;
+  height: 136px;
+  pointer-events: none;
+  user-select: none;
+}
+.mascot-left {
+  left: 0;
+}
+.mascot-right {
+  right: 0;
+}
+.mascot-corner img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+.mascot-corner img.visible {
+  opacity: 1;
+}
+
 @media (max-width: 780px) {
   .tubili-auth-card {
     width: min(440px, 100%);
@@ -481,6 +541,14 @@ async function submit() {
   .bili-left-blank,
   .bili-divider {
     display: none;
+  }
+  .mascot-corner {
+    width: 82px;
+    height: 82px;
+  }
+  .bili-card-footer {
+    padding: 0 58px;
+    font-size: 12px;
   }
 }
 </style>
